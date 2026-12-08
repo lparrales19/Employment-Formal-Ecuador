@@ -23,3 +23,7 @@ resultado <- guardar_rds(
 print(resultado)
 
 print(file.exists(ruta_prueba))
+
+datos_recuperados <- readRDS(ruta_prueba)
+
+print(identical(datos_prueba, datos_recuperados))
