@@ -1,4 +1,29 @@
-.Rproj.user
+# Archivos internos de R y RStudio
+.Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
+
+# Datos originales
+/data/raw/*
+!/data/raw/.gitkeep
+
+# Datos procesados
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Registros de ejecución
+/logs/*
+!/logs/.gitkeep
+
+# Archivos físicos y respaldos de SQL Server
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.trn
+
+# Configuraciones locales y credenciales
+.env
+.env.local
+.Renviron
