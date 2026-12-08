@@ -27,3 +27,11 @@
 .env
 .env.local
 .Renviron
+
+# Datos originales del análisis preliminar
+/preliminary/data/raw/*
+!/preliminary/data/raw/.gitkeep
+
+# Datos procesados del análisis preliminar
+/preliminary/data/processed/*
+!/preliminary/data/processed/.gitkeep
