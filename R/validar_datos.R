@@ -95,14 +95,10 @@ validar_columnas <- function(datos, columnas_esperadas){
 validar_tipos <- function(datos, tipos_esperados){
   
   tipos_reales <- sapply(
-    datos[names(tipos_esperados)],
-    class
-  )
-  
-  tipos_reales <- sapply(
-    tipos_reales,
-    `[`,
-    1
+    names(tipos_esperados),
+    function(columna){
+      class(datos[[columna]])[1]
+    }
   )
   
   return(all(tipos_reales == tipos_esperados))
@@ -128,3 +124,35 @@ validar_duplicados <- function(datos){
   return(!any(duplicados))
   
 } 
+
+# ------------------------------------------------------------------------------
+# Función:
+#   validar_datos()
+#
+# Descripción:
+#   Ejecuta de forma conjunta las validaciones estructurales
+#   de un conjunto de datos.
+# ------------------------------------------------------------------------------
+validar_datos <- function(datos,
+                          columnas_esperadas,
+                          tipos_esperados){
+  
+  if(!validar_datos_vacios(datos)){
+    stop("Los datos están vacíos o no tienen un formato válido.")
+  }
+  
+  if(!validar_columnas(datos, columnas_esperadas)){
+    stop("La estructura de columnas no coincide con la esperada.")
+  }
+  
+  if(!validar_tipos(datos, tipos_esperados)){
+    stop("Los tipos de datos no coinciden con los esperados.")
+  }
+  
+  if(!validar_duplicados(datos)){
+    stop("Se encontraron filas duplicadas en los datos.")
+  }
+  
+  return(TRUE)
+  
+}
