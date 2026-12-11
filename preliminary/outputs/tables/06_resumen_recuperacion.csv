@@ -1,0 +1,3 @@
+indicador,bloque,fecha_inicio,fecha_fin,meses_consecutivos,indice_minimo,indice_maximo,indice_promedio,recuperacion_sostenida
+Empleo registrado,1,2025-05-01,2026-05-01,13,100.16751413560783,102.34669639714646,101.26157478343659,TRUE
+Plazas registradas,1,2025-06-01,2026-05-01,12,100.19049440003529,102.22107175161601,101.21987552365614,TRUE
