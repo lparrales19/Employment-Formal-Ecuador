@@ -1,0 +1,4088 @@
+---
+title: "Análisis exploratorio del empleo registrado en Ecuador"
+subtitle: "Investigación preliminar para la delimitación del período de estudio"
+---
+
+
+
+```{r}
+#| label: configuracion
+#| include: false
+
+library(tidyverse)
+library(here)
+library(knitr)
+
+# Identificación de la raíz del proyecto
+here::i_am(
+  "preliminary/reports/03_analisis_exploratorio.qmd"
+)
+
+ruta_proyecto <- here::here()
+
+# Rutas de los resultados
+ruta_resultados <- file.path(
+  ruta_proyecto,
+  "preliminary",
+  "outputs"
+)
+
+ruta_figuras <- normalizePath(
+  file.path(ruta_resultados, "figures"),
+  winslash = "/",
+  mustWork = TRUE
+)
+
+ruta_tablas <- normalizePath(
+  file.path(ruta_resultados, "tables"),
+  winslash = "/",
+  mustWork = TRUE
+)
+
+# Importación de tablas de resultados
+leer_tabla <- function(archivo) {
+  readr::read_csv(
+    file.path(ruta_tablas, archivo),
+    show_col_types = FALSE
+  )
+}
+
+# Incorporación de gráficos
+incluir_figura <- function(archivo) {
+  knitr::include_graphics(
+    file.path(ruta_figuras, archivo),
+    rel_path = FALSE
+  )
+}
+
+# Formato de valores enteros
+formato_entero <- function(x) {
+  formatC(
+    x,
+    format = "f",
+    digits = 0,
+    big.mark = ".",
+    decimal.mark = ","
+  )
+}
+
+# Formato de valores decimales
+formato_decimal <- function(x, decimales = 2) {
+  formatC(
+    x,
+    format = "f",
+    digits = decimales,
+    big.mark = ".",
+    decimal.mark = ","
+  )
+}
+
+# Presentación de tablas estadísticas
+presentar_tabla <- function(datos, alineacion = NULL) {
+  knitr::kable(
+    datos,
+    align = alineacion,
+    booktabs = TRUE,
+    row.names = FALSE
+  )
+}
+
+# Validación de rutas y archivos
+stopifnot(
+  dir.exists(ruta_figuras),
+  dir.exists(ruta_tablas),
+  file.exists(
+    file.path(ruta_figuras, "01_empleo_historico.png")
+  ),
+  file.exists(
+    file.path(ruta_tablas, "01_resumen_anual.csv")
+  )
+)
+
+# Validación de funciones auxiliares
+stopifnot(
+  is.function(leer_tabla),
+  is.function(incluir_figura),
+  is.function(formato_entero),
+  is.function(formato_decimal),
+  is.function(presentar_tabla)
+)
+```
+
+
+
+
+# Introducción
+
+El estudio de la estructura del empleo formal constituye un elemento relevante para comprender la dinámica del mercado laboral ecuatoriano, identificar patrones en su composición y analizar su evolución a través del tiempo. Sin embargo, la selección del período de estudio representa una decisión metodológica importante, especialmente cuando la información disponible comprende etapas con diferentes comportamientos económicos y laborales.
+
+Durante el período comprendido entre 2009 y 2026, el empleo registrado en Ecuador ha experimentado distintas etapas de crecimiento, contracción y recuperación. Entre ellas, destaca el período asociado a la pandemia de COVID-19, durante el cual se produjeron alteraciones en la dinámica del mercado laboral. La incorporación de períodos con comportamientos diferenciados requiere evaluar su comparabilidad temporal antes de desarrollar un análisis estructural.
+
+En este contexto, se plantea una investigación preliminar orientada a identificar evidencia estadística que permita fundamentar la delimitación temporal del estudio de la estructura del empleo formal en Ecuador. Para ello, se utiliza información mensual procedente del Registro Estadístico de Empleo en la Seguridad Social (REESS), elaborado por el Instituto Nacional de Estadística y Censos (INEC) [@inec_reess].
+
+El presente informe corresponde a la etapa de análisis exploratorio de dicha investigación. Se examina la evolución histórica del empleo registrado y las plazas de empleo registrado mediante técnicas de estadística descriptiva, análisis de variaciones temporales, indicadores de recuperación, caracterización del comportamiento estacional e identificación de observaciones atípicas.
+
+Los resultados obtenidos permitirán establecer una caracterización inicial de la dinámica temporal del empleo registrado e identificar períodos candidatos para la investigación principal. Esta evidencia será complementada posteriormente mediante técnicas de descomposición temporal, análisis de volatilidad, identificación de cambios estructurales y evaluación de la composición del empleo.
+
+# Antecedentes
+
+El estudio del empleo registrado en Ecuador permite comprender la evolución del mercado laboral desde la perspectiva de los registros administrativos de la seguridad social. Investigaciones previas del INEC han abordado su dinámica histórica, movilidad laboral y comportamiento estacional [@garcia2016dinamica; @inec_desestacionalizacion].
+
+La pandemia de COVID-19 representó una perturbación significativa para el mercado laboral ecuatoriano. Los estudios disponibles muestran una recuperación heterogénea entre sectores económicos y grupos poblacionales, lo que evidencia la importancia de distinguir entre la recuperación agregada del empleo y los cambios en su estructura [@inec2023panorama; @olivieri2023back; @lonkeng2021labor].
+
+Asimismo, la homologación de los registros estadísticos de empleo y empresas constituye un antecedente relevante para comprender la comparabilidad y las características metodológicas de la información utilizada [@inec2023homologacion].
+
+En este contexto, la presente investigación preliminar busca caracterizar el comportamiento temporal del empleo registrado y establecer criterios estadísticos que permitan delimitar un período de estudio adecuado para el posterior análisis de su estructura.
+
+# Objetivos
+
+## Objetivo general
+
+Caracterizar el comportamiento temporal del empleo registrado y las plazas de empleo registrado en Ecuador mediante técnicas de análisis exploratorio de datos, con la finalidad de generar evidencia estadística preliminar que contribuya a la delimitación del período de estudio de la estructura del empleo formal.
+
+## Objetivos específicos
+
+- Describir la evolución histórica del empleo registrado y las plazas de empleo registrado en Ecuador.
+
+- Examinar el comportamiento conjunto de ambos indicadores e identificar diferencias en su evolución temporal.
+
+- Caracterizar estadísticamente los distintos períodos de análisis mediante medidas de tendencia central y dispersión.
+
+- Analizar las variaciones mensuales e interanuales del empleo registrado para identificar etapas de crecimiento, contracción y recuperación.
+
+- Evaluar la recuperación de los indicadores respecto al nivel promedio registrado durante 2019 y su persistencia temporal.
+
+- Identificar patrones recurrentes en las variaciones mensuales del empleo registrado y explorar sus diferencias entre períodos.
+
+- Identificar observaciones atípicas en las variaciones mensuales y examinar su distribución temporal.
+
+- Identificar períodos candidatos para la investigación principal a partir de la evidencia descriptiva obtenida.
+
+# Fuente de información
+
+## Descripción de la fuente
+
+La información utilizada en el presente análisis procede del Registro Estadístico de Empleo en la Seguridad Social (REESS), publicado por el Instituto Nacional de Estadística y Censos (INEC) [@inec_reess].
+
+Para el desarrollo de la investigación preliminar se utilizaron los tabulados estadísticos correspondientes a mayo de 2026, disponibles en formato Excel:
+
+- `Indicadores Laborales_Empleo_05_2026.xlsx`.
+- `Indicadores Laborales_Plazas_05_2026.xlsx`.
+
+De ambos archivos se extrajo la información correspondiente al cuadro estadístico N.º 5, identificado mediante la hoja `1_1_5`, que contiene información mensual desagregada por sector de afiliación.
+
+Se seleccionaron los indicadores agregados correspondientes al total de empleo registrado y al total de plazas de empleo registrado. La información fue integrada en una base de datos temporal con periodicidad mensual, conservando los valores originales publicados por el INEC.
+
+La utilización de información agregada permite examinar el comportamiento histórico de los indicadores antes de proceder al procesamiento de las bases de datos individuales que serán utilizadas en la investigación principal.
+
+## Indicadores analizados
+
+El análisis se fundamenta en dos indicadores estadísticos del REESS, cuya diferencia conceptual radica en la unidad de contabilización utilizada para su construcción [@inec_guia_reess_2024].
+
+**Empleo registrado**
+
+Representa la cantidad de personas en edad de trabajar que desarrollan actividades laborales remuneradas o que generan beneficios y que se encuentran registradas en el Instituto Ecuatoriano de Seguridad Social (IESS) durante el mes de referencia. Cada persona se contabiliza una sola vez.
+
+**Plazas de empleo registrado**
+
+Representa la cantidad de puestos de trabajo ocupados y registrados en el IESS durante el mes de referencia. Una misma persona puede ocupar más de una plaza de empleo.
+
+La distinción entre ambos indicadores permite examinar la evolución del número de trabajadores registrados y de las relaciones laborales contabilizadas. Por consiguiente, la diferencia entre estos indicadores no representa una cantidad de vacantes disponibles ni permite determinar directamente el número de personas con múltiples empleos.
+
+El empleo registrado se establece como indicador principal del análisis, mientras que las plazas de empleo registrado se utilizan como indicador complementario para examinar la correspondencia entre ambas series temporales.
+
+Los indicadores analizados corresponden al ámbito de cobertura del REESS y, por tanto, no representan la totalidad del empleo existente en Ecuador.
+
+## Cobertura temporal
+
+La información disponible comprende el período entre enero de 2009 y mayo de 2026, con una frecuencia mensual y un total de 209 observaciones temporales por indicador.
+
+Para el desarrollo del análisis exploratorio se establecieron tres ventanas temporales, diferenciadas de acuerdo con su finalidad analítica.
+
+| Período | Inicio | Fin | Observaciones |
+|---|---|---|---:|
+| Histórico | Enero de 2009 | Mayo de 2026 | 209 |
+| Principal | Enero de 2011 | Mayo de 2026 | 185 |
+| Reciente | Enero de 2019 | Mayo de 2026 | 89 |
+
+: Ventanas temporales del análisis exploratorio. {#tbl-periodos-analisis}
+
+**Período histórico**
+
+Comprende la totalidad de las observaciones disponibles en los tabulados seleccionados. Su finalidad consiste en proporcionar una perspectiva de largo plazo sobre la evolución del empleo registrado y contextualizar las diferentes etapas de su comportamiento.
+
+**Período principal**
+
+Constituye la ventana temporal de referencia para la aplicación de los procedimientos estadísticos del análisis exploratorio. Se establece enero de 2011 como punto de inicio operativo, conservando las observaciones anteriores para la contextualización histórica y posteriores evaluaciones de sensibilidad.
+
+**Período reciente**
+
+Comprende las observaciones desde enero de 2019 hasta mayo de 2026. Su finalidad consiste en examinar con mayor detalle el comportamiento del empleo registrado antes, durante y después del período asociado a la pandemia de COVID-19.
+
+El año 2019 se utiliza como referencia previa a la pandemia para evaluar la recuperación de los indicadores en los períodos posteriores.
+
+La delimitación de estas ventanas responde a los objetivos de la investigación preliminar y no constituye una selección definitiva del período de estudio de la investigación principal.
+
+Asimismo, debe considerarse que el año 2026 comprende únicamente cinco observaciones mensuales, por lo que las comparaciones anuales que involucren dicho año requieren especial precaución.
+
+# Metodología
+
+El análisis exploratorio constituye una etapa inicial
+para identificar tendencias, fluctuaciones, patrones
+recurrentes y observaciones extraordinarias en las
+series temporales. Los procedimientos descriptivos
+utilizados permiten establecer una primera
+caracterización de los datos antes de aplicar métodos
+de descomposición y evaluación de cambios
+estructurales [@hyndman2021forecasting].
+
+## Enfoque metodológico
+
+La investigación adopta un enfoque cuantitativo, de carácter
+observacional, longitudinal y descriptivo, basado en el análisis
+de series temporales mensuales de empleo registrado y plazas
+de empleo registrado en Ecuador.
+
+El análisis exploratorio de datos constituye la primera etapa
+analítica de la investigación preliminar y tiene como finalidad
+identificar patrones, tendencias, fluctuaciones y diferencias
+en el comportamiento temporal de los indicadores.
+
+Los procedimientos empleados en esta etapa son de naturaleza
+descriptiva. Por consiguiente, los resultados no constituyen
+pruebas formales de estabilidad, estacionariedad, cambios
+estructurales o relaciones causales.
+
+
+## Preparación y validación de datos
+
+La preparación de los datos comprendió la extracción de los
+indicadores desde los tabulados estadísticos originales,
+la transformación de las referencias temporales a un formato
+de fecha y la integración de ambas series mediante la fecha
+correspondiente a cada observación mensual.
+
+Se aplicaron los siguientes criterios de validación:
+
+- Correspondencia entre las fechas de ambos indicadores.
+- Ausencia de fechas duplicadas.
+- Continuidad de las observaciones mensuales.
+- Ausencia de valores faltantes en las series originales.
+- Presencia de valores numéricos, finitos, enteros y positivos.
+- Coherencia entre el empleo registrado y las plazas de
+  empleo registrado.
+- Correspondencia entre los valores importados y los valores
+  almacenados en los archivos procesados.
+
+No se aplicaron procedimientos de imputación, suavizamiento
+ni eliminación de observaciones durante la preparación
+de las series originales.
+
+Los valores faltantes derivados del cálculo de variaciones
+temporales se conservaron como consecuencia de la ausencia
+de observaciones anteriores dentro de la ventana de análisis.
+
+
+## Análisis descriptivo
+
+La caracterización de las series temporales se realizó
+mediante representaciones gráficas y medidas de estadística
+descriptiva.
+
+Sea $X_t$ el valor de un indicador laboral correspondiente
+al mes $t$, donde $t=1,\ldots,n$.
+
+La media aritmética se define como:
+
+$$
+\bar{X}=\frac{1}{n}\sum_{t=1}^{n}X_t
+$$ {#eq-media}
+
+La desviación estándar muestral se calcula mediante:
+
+$$
+s=\sqrt{\frac{1}{n-1}
+\sum_{t=1}^{n}(X_t-\bar{X})^2}
+$$ {#eq-desviacion}
+
+El rango intercuartílico se define como:
+
+$$
+RIC=Q_3-Q_1
+$$ {#eq-ric}
+
+donde $Q_1$ y $Q_3$ representan el primer y tercer
+cuartil, respectivamente.
+
+Para examinar la dispersión relativa de los niveles
+del empleo registrado se utilizó el coeficiente
+de variación:
+
+$$
+CV=\frac{s}{\bar{X}}\times100
+$$ {#eq-cv}
+
+Adicionalmente, se calcularon la mediana, los valores
+mínimos y máximos y el número de observaciones,
+según los requerimientos de cada procedimiento descriptivo.
+
+Para caracterizar diferentes etapas del comportamiento
+del empleo registrado se establecieron los siguientes
+intervalos:
+
+| Período | Observaciones mensuales |
+|---|---:|
+| 2011–2018 | 96 |
+| 2019 | 12 |
+| 2020–2021 | 24 |
+| 2022–2023 | 24 |
+| 2024–mayo de 2026 | 29 |
+
+: Intervalos para la caracterización descriptiva del empleo registrado. {#tbl-intervalos-descriptivos}
+
+Estos intervalos constituyen agrupaciones temporales
+definidas con fines exploratorios y no representan
+regímenes estadísticos identificados mediante pruebas
+formales de cambios estructurales.
+
+La comparación de las medidas de dispersión debe
+considerar las diferencias en la duración de los
+intervalos y la posible influencia de la tendencia
+sobre los niveles de las series.
+
+
+## Comparación de indicadores
+
+Para examinar la relación entre el empleo registrado
+y las plazas de empleo registrado se definieron las
+siguientes variables:
+
+- $E_t$: empleo registrado durante el mes $t$.
+- $P_t$: plazas de empleo registrado durante el mes $t$.
+
+La diferencia absoluta entre ambos indicadores
+se calculó mediante:
+
+$$
+D_t=P_t-E_t
+$$ {#eq-diferencia}
+
+La razón entre las plazas de empleo registrado
+y el empleo registrado se definió como:
+
+$$
+R_t=\frac{P_t}{E_t}
+$$ {#eq-razon}
+
+Finalmente, el excedente porcentual de plazas
+respecto al empleo registrado se calculó como:
+
+$$
+EP_t=\frac{P_t-E_t}{E_t}\times100
+$$ {#eq-excedente}
+
+Estos indicadores permiten caracterizar la magnitud
+de las diferencias entre ambas series y examinar
+su evolución temporal.
+
+El excedente porcentual no debe interpretarse como
+el porcentaje de trabajadores con múltiples empleos,
+debido a que la información agregada no permite
+identificar la distribución individual de las plazas.
+
+
+## Variaciones temporales
+
+Con la finalidad de examinar la dinámica del empleo
+registrado, se calcularon las tasas de variación
+mensual e interanual.
+
+### Variación mensual
+
+La tasa de variación mensual se define como:
+
+$$
+VM_t=\frac{E_t-E_{t-1}}{E_{t-1}}\times100
+$$ {#eq-variacion-mensual}
+
+Este indicador permite identificar cambios relativos
+en el empleo registrado respecto al mes inmediatamente
+anterior.
+
+### Variación interanual
+
+La tasa de variación interanual se define como:
+
+$$
+VI_t=\frac{E_t-E_{t-12}}{E_{t-12}}\times100
+$$ {#eq-variacion-interanual}
+
+Este indicador permite comparar el empleo registrado
+con el correspondiente al mismo mes del año anterior,
+reduciendo parcialmente la influencia de patrones
+estacionales recurrentes.
+
+Las tasas positivas representan incrementos relativos,
+mientras que las tasas negativas representan
+disminuciones respecto al período de comparación.
+
+Las variaciones se calcularon utilizando la ventana
+temporal principal, comprendida entre enero de 2011
+y mayo de 2026.
+
+Como consecuencia de los rezagos utilizados, la
+variación mensual dispone de 184 observaciones
+válidas y la variación interanual dispone de
+173 observaciones válidas.
+
+La caracterización de las tasas se complementó
+mediante resúmenes descriptivos anuales.
+
+Asimismo, se calcularon variaciones entre promedios
+anuales consecutivos para ambos indicadores,
+considerando únicamente comparaciones entre años
+completos.
+
+
+## Recuperación y persistencia temporal
+
+Para evaluar la recuperación del empleo registrado
+y las plazas de empleo registrado se construyeron
+índices con base en el nivel promedio de 2019.
+
+Para cada indicador $X$, el nivel de referencia
+se define como:
+
+$$
+\bar{X}_{2019}=
+\frac{1}{12}\sum_{m=1}^{12}X_{2019,m}
+$$ {#eq-referencia}
+
+El índice de recuperación se calcula mediante:
+
+$$
+I_t=\frac{X_t}{\bar{X}_{2019}}\times100
+$$ {#eq-indice-recuperacion}
+
+La interpretación del índice se establece
+de la siguiente manera:
+
+- $I_t<100$: nivel inferior al promedio de 2019.
+- $I_t=100$: nivel equivalente al promedio de 2019.
+- $I_t>100$: nivel superior al promedio de 2019.
+
+La brecha porcentual respecto al nivel de referencia
+se obtiene mediante:
+
+$$
+B_t=I_t-100
+$$ {#eq-brecha}
+
+Adicionalmente, se definió una variable indicadora
+del estado de recuperación:
+
+$$
+C_t=
+\begin{cases}
+1, & \text{si } I_t\geq100,\\
+0, & \text{si } I_t<100.
+\end{cases}
+$$ {#eq-estado-recuperacion}
+
+A partir de enero de 2021 se identificaron secuencias
+consecutivas de observaciones correspondientes a cada
+estado de recuperación.
+
+Se estableció como criterio operativo de recuperación
+sostenida la permanencia del indicador en un nivel
+igual o superior a su referencia durante al menos
+12 meses consecutivos.
+
+La duración mínima de 12 meses permite abarcar un
+ciclo anual completo. No obstante, constituye un
+criterio descriptivo definido para esta investigación
+y no una prueba estadística formal de recuperación
+o estabilidad estructural.
+
+El índice se construyó utilizando los niveles
+originales de los indicadores, sin ajuste estacional
+ni estimación de escenarios contrafactuales.
+
+
+## Comportamiento estacional
+
+La exploración del comportamiento estacional se
+realizó mediante la agrupación de las tasas de
+variación mensual del empleo registrado según
+el mes calendario.
+
+Para cada mes se calcularon medidas de tendencia
+central y dispersión, incluyendo la media, mediana,
+desviación estándar, rango intercuartílico y valores
+mínimos y máximos.
+
+Adicionalmente, se utilizaron diagramas de caja
+para examinar la distribución de las tasas de
+variación correspondientes a cada mes.
+
+Con la finalidad de explorar posibles diferencias
+en los patrones mensuales, se establecieron dos
+ventanas temporales comparativas:
+
+- Período anterior a la pandemia: 2016–2019.
+- Período posterior al año 2020: 2021–2024.
+
+Cada ventana comprende 48 observaciones mensuales,
+distribuidas en cuatro observaciones por cada
+mes calendario.
+
+El año 2020 se excluyó de esta comparación específica
+debido a las fluctuaciones extraordinarias observadas
+durante dicho período.
+
+Los años 2025 y 2026 no se incorporaron a esta
+comparación con la finalidad de conservar ventanas
+temporales de igual duración.
+
+Se calculó también el porcentaje de variaciones
+mensuales positivas para cada mes y período:
+
+$$
+PP_{m,p}=
+\frac{100}{n_{m,p}}
+\sum_{i=1}^{n_{m,p}}
+\mathbf{1}(VM_{i,m,p}>0)
+$$ {#eq-variaciones-positivas}
+
+donde $n_{m,p}$ representa el número de observaciones
+correspondientes al mes $m$ dentro del período $p$.
+
+La función indicadora $\mathbf{1}(\cdot)$ toma el
+valor de uno cuando se cumple la condición y cero
+en caso contrario.
+
+Este procedimiento permite explorar patrones
+mensuales recurrentes, aunque no permite separar
+formalmente los componentes de tendencia,
+estacionalidad e irregularidad.
+
+
+## Identificación de observaciones atípicas
+
+La identificación de observaciones atípicas se realizó
+mediante el criterio del rango intercuartílico de Tukey
+aplicado a las tasas de variación mensual del empleo
+registrado.
+
+A partir de las observaciones válidas se calcularon
+el primer cuartil, el tercer cuartil y el rango
+intercuartílico, definido en la @eq-ric.
+
+Los límites inferior y superior se establecieron
+mediante las siguientes expresiones:
+
+$$
+LI=Q_1-1.5RIC
+$$ {#eq-limite-inferior}
+
+$$
+LS=Q_3+1.5RIC
+$$ {#eq-limite-superior}
+
+Las observaciones se clasificaron de acuerdo con
+los siguientes criterios:
+
+- Atípico inferior: $VM_t<LI$.
+- Atípico superior: $VM_t>LS$.
+- Dentro de los límites: $LI\leq VM_t\leq LS$.
+
+Los límites se calcularon utilizando la totalidad
+de las variaciones mensuales válidas de la ventana
+temporal principal.
+
+Posteriormente, se examinó la distribución temporal
+de las observaciones identificadas y se calculó
+su frecuencia absoluta y relativa por año.
+
+El porcentaje anual de observaciones atípicas
+se calculó mediante:
+
+$$
+PA_a=\frac{A_a}{n_a}\times100
+$$ {#eq-porcentaje-atipicos}
+
+donde $A_a$ representa el número de observaciones
+atípicas identificadas durante el año $a$ y $n_a$
+representa el número de variaciones mensuales
+válidas correspondientes a dicho año.
+
+Las observaciones identificadas como atípicas
+se conservaron en las series originales, puesto
+que pueden representar acontecimientos relevantes
+para la comprensión de la dinámica laboral.
+
+La ausencia de observaciones atípicas bajo este
+criterio no constituye evidencia suficiente de
+estabilidad estadística.
+
+
+## Herramientas computacionales y reproducibilidad
+
+El procesamiento y análisis estadístico de la
+información se realizó mediante el lenguaje de
+programación R, utilizando RStudio como entorno
+de desarrollo.
+
+Se emplearon principalmente las bibliotecas
+readxl, dplyr, tidyr, readr, lubridate, ggplot2
+y here para la importación, transformación,
+validación, análisis y representación gráfica
+de los datos.
+
+El flujo de trabajo se organizó mediante scripts
+independientes correspondientes a las etapas
+de configuración, importación, validación y
+análisis exploratorio.
+
+Los resultados estadísticos se almacenaron
+en archivos CSV y las representaciones gráficas
+se exportaron en formato PNG.
+
+La elaboración del informe se realizó mediante
+Quarto, integrando los resultados previamente
+generados con su correspondiente interpretación
+estadística.
+
+El control de versiones del proyecto se realiza
+mediante Git y GitHub, permitiendo mantener
+un registro de las modificaciones efectuadas
+durante el desarrollo de la investigación.
+
+Esta organización permite separar los procedimientos
+de procesamiento estadístico de los procedimientos
+de presentación de resultados, favoreciendo la
+trazabilidad, el mantenimiento y la reproducibilidad
+del análisis.
+
+# Resultados
+
+En esta sección se presentan los resultados del análisis exploratorio de las series temporales de empleo registrado y plazas de empleo registrado en Ecuador.
+
+La presentación de los resultados se organiza desde una perspectiva general de la evolución histórica de los indicadores hasta una caracterización específica de sus fluctuaciones, patrones mensuales y procesos de recuperación.
+
+El análisis se orienta a identificar evidencia descriptiva que permita reconocer etapas diferenciadas en el comportamiento temporal del empleo registrado, considerando tanto la evolución de sus niveles como la magnitud y persistencia de sus variaciones.
+
+Los hallazgos se interpretan en función de los objetivos de la investigación preliminar, sin establecer todavía una delimitación definitiva del período de estudio.
+
+## Evolución histórica del empleo registrado
+
+
+La evolución histórica del empleo registrado se examinó
+a partir de las 209 observaciones mensuales disponibles
+entre enero de 2009 y mayo de 2026.
+
+La @fig-empleo-historico presenta el comportamiento
+del indicador durante la totalidad del período disponible.
+
+```{r}
+#| label: fig-empleo-historico
+#| fig-cap: "Evolución histórica del empleo registrado en Ecuador, enero de 2009 – mayo de 2026."
+#| out-width: "100%"
+
+incluir_figura("01_empleo_historico.png")
+```
+
+A partir de la representación gráfica se identifican
+diferentes etapas en la evolución del empleo registrado.
+
+**Etapa de expansión (2009–2015).**
+
+Durante los primeros años de la serie se observa un
+crecimiento pronunciado del empleo registrado. El
+promedio anual pasó de aproximadamente 1,83 millones
+de personas en 2009 a 3,38 millones en 2015.
+
+Este comportamiento evidencia una expansión considerable
+del número de personas registradas en la seguridad social.
+No obstante, su interpretación debe considerar posibles
+modificaciones en la cobertura y los procedimientos
+de registro durante los primeros años de la serie.
+
+**Etapa de contracción y crecimiento moderado (2016–2019).**
+
+En 2016 se observa una reducción del empleo registrado
+respecto al año anterior. Posteriormente, el indicador
+presenta una recuperación gradual, acompañada de un
+crecimiento de menor magnitud que el observado durante
+la primera etapa.
+
+En 2019, el empleo registrado alcanzó un promedio anual
+de aproximadamente 3,33 millones de personas, valor
+que se establece como referencia previa a la pandemia
+para los análisis posteriores.
+
+**Etapa de contracción pronunciada (2020–2021).**
+
+Durante 2020 se identifica una disminución considerable
+del empleo registrado, coincidente temporalmente con
+el período de la pandemia de COVID-19.
+
+El promedio anual descendió a aproximadamente
+3,12 millones de personas en 2020 y a 3,09 millones
+en 2021.
+
+Aunque durante 2021 se observan señales de recuperación,
+el promedio anual permaneció por debajo del nivel
+registrado en 2019.
+
+**Etapa de recuperación (2022–mayo de 2026).**
+
+A partir de 2022 se observa una trayectoria general
+ascendente del empleo registrado.
+
+El promedio anual aumentó desde aproximadamente
+3,20 millones de personas en 2022 hasta 3,34 millones
+en 2025.
+
+Durante los primeros cinco meses de 2026, el promedio
+alcanzó aproximadamente 3,39 millones de personas.
+Sin embargo, este último valor corresponde a un año
+incompleto y no debe interpretarse como un promedio
+anual definitivo.
+
+En conjunto, la evolución histórica evidencia que
+el empleo registrado no ha presentado un comportamiento
+homogéneo durante todo el período disponible.
+
+La existencia de etapas con diferentes magnitudes
+de crecimiento, contracción y recuperación justifica
+la necesidad de evaluar la comparabilidad temporal
+de las observaciones antes de establecer el período
+de estudio de la investigación principal.
+
+Las etapas descritas corresponden a una caracterización
+exploratoria y no constituyen regímenes estadísticos
+identificados mediante pruebas formales de cambios
+estructurales.
+
+## Comportamiento del empleo y las plazas de empleo
+
+
+La comparación entre el empleo registrado y las plazas
+de empleo registrado permite examinar la correspondencia
+temporal entre ambos indicadores, así como la evolución
+de las diferencias existentes entre ellos.
+
+La @fig-series-principales presenta el comportamiento
+de ambos indicadores durante la ventana temporal
+principal, comprendida entre enero de 2011 y mayo de 2026.
+
+```{r}
+#| label: fig-series-principales
+#| fig-cap: "Evolución del empleo registrado y las plazas de empleo registrado en Ecuador, enero de 2011 – mayo de 2026."
+#| out-width: "100%"
+
+incluir_figura("02_series_principales.png")
+```
+
+Se observa que ambas series presentan trayectorias
+temporales similares, caracterizadas por etapas de
+expansión, contracción y recuperación.
+
+Las plazas de empleo registrado mantienen niveles
+superiores al empleo registrado durante la totalidad
+del período observado, comportamiento coherente con
+las diferencias conceptuales existentes entre ambos
+indicadores.
+
+Considerando la ventana histórica completa, la
+diferencia absoluta entre ambos indicadores presenta
+un promedio mensual de aproximadamente 69 313 plazas,
+con valores comprendidos entre 47 718 y 94 169.
+
+Por su parte, la razón entre las plazas de empleo
+registrado y el empleo registrado presenta valores
+aproximados entre 1,017 y 1,035.
+
+El excedente porcentual promedio de plazas respecto
+al empleo registrado corresponde al 2,32 %.
+
+Estos resultados evidencian que, a pesar de las
+diferencias en sus niveles, ambos indicadores
+presentan una evolución temporal visualmente similar.
+
+Esta correspondencia descriptiva respalda la
+utilización del empleo registrado como indicador
+principal y de las plazas de empleo registrado
+como indicador complementario dentro de la
+investigación preliminar.
+
+
+### Comportamiento durante el período reciente
+
+Con la finalidad de examinar con mayor detalle
+las fluctuaciones asociadas al período de la
+pandemia y la posterior recuperación, se analizaron
+ambos indicadores desde enero de 2019.
+
+```{r}
+#| label: fig-series-recientes
+#| fig-cap: "Evolución reciente del empleo registrado y las plazas de empleo registrado en Ecuador, enero de 2019 – mayo de 2026."
+#| out-width: "100%"
+
+incluir_figura("03_series_recientes.png")
+```
+
+Como se observa en la @fig-series-recientes,
+durante 2020 ambos indicadores experimentaron
+una contracción pronunciada, seguida de una
+recuperación gradual durante los años posteriores.
+
+La disminución simultánea de ambos indicadores
+permite identificar que la contracción no se
+limitó al número de personas registradas, sino
+que también se manifestó en el número de plazas
+de empleo registrado.
+
+Durante 2021 se observan señales de recuperación
+en ambas series, aunque sus niveles permanecieron
+por debajo de los registrados antes de la pandemia.
+
+A partir de 2022 se identifica una trayectoria
+general ascendente, con diferentes magnitudes
+de crecimiento durante los años posteriores.
+
+La similitud visual entre ambas trayectorias
+proporciona evidencia descriptiva de que las
+principales etapas de crecimiento, contracción
+y recuperación pueden reconocerse mediante
+ambos indicadores.
+
+No obstante, esta correspondencia no implica
+que sus tasas de crecimiento, niveles de
+dispersión o momentos de recuperación sean
+necesariamente idénticos.
+
+
+### Evolución de las diferencias entre indicadores
+
+La @tbl-resumen-anual presenta los promedios
+anuales del empleo registrado y las plazas de
+empleo registrado, así como la diferencia
+absoluta y relativa entre ambos indicadores.
+
+```{r}
+#| label: tbl-resumen-anual
+#| tbl-cap: "Resumen anual del empleo registrado y las plazas de empleo registrado en Ecuador, 2009–2026."
+
+tabla_anual <- leer_tabla("01_resumen_anual.csv")
+
+tabla_anual_presentacion <- tabla_anual |>
+  transmute(
+    Año = if_else(
+      periodo_completo,
+      as.character(anio),
+      paste0(anio, "*")
+    ),
+    Meses = meses,
+    `Empleo promedio` = formato_entero(
+      empleo_promedio
+    ),
+    `Plazas promedio` = formato_entero(
+      plazas_promedio
+    ),
+    `Diferencia promedio` = formato_entero(
+      diferencia_promedio
+    ),
+    `Excedente (%)` = formato_decimal(
+      excedente_promedio
+    )
+  )
+
+presentar_tabla(
+  tabla_anual_presentacion,
+  alineacion = c("l", "r", "r", "r", "r", "r")
+)
+```
+
+*Nota:* Los valores de 2026 corresponden únicamente
+al período comprendido entre enero y mayo.
+El excedente porcentual corresponde al promedio
+de los excedentes porcentuales mensuales de cada año.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+Los resultados permiten identificar una disminución
+general del excedente porcentual de plazas respecto
+al empleo registrado a lo largo del período histórico.
+
+En 2011, el excedente porcentual promedio alcanzó
+el 3,40 %, mientras que en 2019 se situó en el
+2,06 %.
+
+Durante 2020, este indicador disminuyó hasta
+el 1,84 %, correspondiente al menor promedio
+anual observado durante el período analizado.
+
+Posteriormente, se observa una recuperación
+moderada del excedente porcentual, alcanzando
+el 1,98 % en 2023.
+
+En 2024 y 2025, el indicador presentó valores
+aproximados del 1,90 %, mientras que durante
+los primeros cinco meses de 2026 se situó
+en el 1,91 %.
+
+Entre 2011 y 2025, el excedente porcentual
+promedio disminuyó aproximadamente 1,50 puntos
+porcentuales.
+
+En términos absolutos, la diferencia promedio
+entre ambos indicadores pasó de aproximadamente
+85 956 plazas en 2011 a 63 406 en 2025.
+
+Estos resultados muestran que la relación
+entre las plazas de empleo registrado y el
+empleo registrado ha experimentado modificaciones
+a lo largo del período histórico, aun cuando
+ambos indicadores presentan trayectorias
+temporales similares.
+
+Sin embargo, la disminución del excedente
+porcentual no permite establecer directamente
+una reducción en la proporción de trabajadores
+con múltiples empleos, debido a la naturaleza
+agregada de la información disponible.
+
+Desde la perspectiva de la investigación
+preliminar, estos hallazgos respaldan la
+conveniencia de examinar ambos indicadores
+de manera complementaria, considerando que
+su evolución conjunta no implica necesariamente
+una relación constante entre sus niveles.
+
+
+## Caracterización descriptiva de los períodos
+
+
+Con la finalidad de examinar las diferencias en el
+comportamiento del empleo registrado durante las
+distintas etapas de su evolución temporal, se realizó
+una caracterización descriptiva de los intervalos
+establecidos en la @tbl-intervalos-descriptivos.
+
+Para cada período se calcularon medidas de tendencia
+central y dispersión, considerando tanto la magnitud
+absoluta de las fluctuaciones de los niveles como
+su dispersión relativa respecto al promedio.
+
+El coeficiente de variación permite complementar
+la comparación entre períodos que presentan
+diferentes niveles promedio de empleo registrado.
+
+No obstante, debido a la naturaleza temporal de
+las observaciones, estas medidas pueden encontrarse
+influenciadas por la presencia de tendencias,
+patrones estacionales y diferencias en la duración
+de los intervalos analizados.
+
+Por consiguiente, la caracterización descriptiva
+constituye una primera aproximación a las diferencias
+en la variabilidad de los niveles del empleo
+registrado y no una evaluación formal de su
+estabilidad temporal.
+
+
+La @tbl-resumen-periodos presenta las principales
+estadísticas descriptivas del empleo registrado
+para cada uno de los intervalos temporales
+considerados.
+
+```{r}
+#| label: tbl-resumen-periodos
+#| tbl-cap: "Estadísticas descriptivas del empleo registrado por período, 2011–2026."
+
+tabla_periodos <- leer_tabla(
+  "02_resumen_periodos.csv"
+)
+
+tabla_periodos_presentacion <- tabla_periodos |>
+  transmute(
+    Período = stringr::str_replace_all(
+      periodo, "-", "–"
+    ),
+    n = observaciones,
+    Media = formato_entero(media),
+    Mediana = formato_entero(mediana),
+    DE = formato_entero(desviacion_estandar),
+    RIC = formato_entero(rango_intercuartilico),
+    `CV (%)` = formato_decimal(
+      coeficiente_variacion
+    )
+  )
+
+presentar_tabla(
+  tabla_periodos_presentacion,
+  alineacion = c("l", "r", "r", "r", "r", "r", "r")
+)
+```
+
+*Nota:* n: número de observaciones mensuales;
+DE: desviación estándar; RIC: rango intercuartílico;
+CV: coeficiente de variación. El último período
+comprende desde enero de 2024 hasta mayo de 2026.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+### Comportamiento previo a la pandemia
+
+El período comprendido entre 2011 y 2018 presenta
+la mayor dispersión absoluta y relativa de los
+intervalos analizados, con una desviación estándar
+de aproximadamente 276 993 personas y un coeficiente
+de variación del 8,84 %.
+
+Asimismo, la diferencia entre los valores mínimo
+y máximo del empleo registrado supera el millón
+de personas durante este intervalo.
+
+Esta elevada dispersión debe interpretarse
+considerando la trayectoria de crecimiento
+observada durante los primeros años de la serie,
+así como la mayor extensión temporal del período.
+
+Por consiguiente, los resultados no implican
+necesariamente que las fluctuaciones mensuales
+hayan sido más pronunciadas durante la totalidad
+de este intervalo.
+
+En contraste, durante 2019 se registra un promedio
+mensual de aproximadamente 3 331 112 personas,
+acompañado de una desviación estándar de
+5 716 personas y un coeficiente de variación
+del 0,17 %.
+
+Este último constituye el menor coeficiente
+de variación entre los períodos considerados.
+
+El rango intercuartílico de 7 222 personas
+también evidencia una elevada concentración
+de las observaciones alrededor de los niveles
+centrales de la distribución.
+
+Estos resultados respaldan la utilización
+de 2019 como referencia descriptiva previa
+a la pandemia, sin que ello implique una
+demostración formal de estabilidad temporal.
+
+
+### Contracción y recuperación posterior
+
+Durante el período 2020–2021, el empleo registrado
+presenta un promedio mensual de aproximadamente
+3 107 668 personas, inferior al promedio
+registrado durante 2019.
+
+Esta diferencia representa una reducción
+aproximada del 6,71 % respecto al nivel promedio
+de referencia.
+
+Simultáneamente, la desviación estándar aumenta
+hasta aproximadamente 86 241 personas, mientras
+que el coeficiente de variación alcanza el 2,78 %.
+
+Estos resultados reflejan una mayor dispersión
+de los niveles del empleo registrado respecto
+al período previo a la pandemia.
+
+Durante 2022–2023 se observa un incremento
+del empleo promedio hasta aproximadamente
+3 232 661 personas, acompañado de una reducción
+de la desviación estándar y del coeficiente
+de variación.
+
+Este último disminuye del 2,78 % al 1,55 %,
+lo que representa una reducción aproximada
+del 44 % en la dispersión relativa de los
+niveles del empleo registrado.
+
+En el período comprendido entre enero de 2024
+y mayo de 2026, el empleo promedio alcanza
+aproximadamente 3 331 767 personas, valor
+cercano al promedio registrado durante 2019.
+
+Adicionalmente, el coeficiente de variación
+disminuye hasta el 1,27 %, constituyendo
+el menor valor entre los intervalos posteriores
+a 2019.
+
+Sin embargo, el rango intercuartílico permanece
+prácticamente constante entre los períodos
+2022–2023 y 2024–2026, con valores aproximados
+de 76 062 y 76 052 personas, respectivamente.
+
+Esta diferencia en el comportamiento de las
+medidas de dispersión evidencia la importancia
+de considerar conjuntamente distintos indicadores
+estadísticos, en lugar de fundamentar la
+interpretación exclusivamente en el coeficiente
+de variación.
+
+
+### Implicaciones para la delimitación temporal
+
+La caracterización descriptiva permite identificar
+una reducción progresiva de la dispersión relativa
+de los niveles del empleo registrado después
+del período 2020–2021.
+
+Los resultados sugieren que los intervalos
+posteriores a 2021 constituyen ventanas temporales
+de interés para la delimitación del período
+de estudio de la investigación principal.
+
+No obstante, ninguno de los intervalos posteriores
+a 2019 presenta un coeficiente de variación
+tan reducido como el registrado durante dicho año.
+
+Asimismo, las diferencias en la duración de los
+intervalos y la presencia de tendencias temporales
+limitan la comparabilidad directa de las medidas
+de dispersión calculadas sobre los niveles
+originales del indicador.
+
+Por esta razón, la identificación de un período
+adecuado para la investigación principal requiere
+complementar estos resultados mediante el análisis
+de las variaciones mensuales e interanuales,
+la recuperación de los niveles de empleo,
+la descomposición temporal, la volatilidad
+y los posibles cambios estructurales.
+
+En consecuencia, los resultados descriptivos
+constituyen evidencia preliminar para la
+identificación de períodos candidatos, pero
+no permiten establecer por sí solos una fecha
+definitiva de inicio del período de estudio.
+
+## Variaciones mensuales
+
+
+El análisis de las variaciones mensuales permite
+examinar los cambios relativos del empleo registrado
+entre observaciones consecutivas, complementando
+la caracterización descriptiva realizada sobre
+los niveles originales del indicador.
+
+Las tasas de variación mensual se calcularon
+de acuerdo con la @eq-variacion-mensual,
+considerando la ventana temporal principal
+comprendida entre enero de 2011 y mayo de 2026.
+
+Como resultado, se obtuvieron 184 tasas de
+variación mensual válidas, correspondientes
+al período comprendido entre febrero de 2011
+y mayo de 2026.
+
+La primera observación no dispone de una tasa
+de variación mensual debido a la ausencia de
+una observación precedente dentro de la ventana
+temporal seleccionada.
+
+La @fig-variacion-mensual presenta la evolución
+de las tasas de variación mensual del empleo
+registrado durante el período analizado.
+
+```{r}
+#| label: fig-variacion-mensual
+#| fig-cap: "Variaciones mensuales del empleo registrado en Ecuador, febrero de 2011 – mayo de 2026."
+#| out-width: "100%"
+
+incluir_figura("04_variacion_mensual.png")
+```
+
+La representación gráfica permite identificar
+diferencias en la magnitud y dirección de las
+fluctuaciones mensuales a lo largo del período
+analizado.
+
+Durante los primeros años de la serie se observan
+variaciones predominantemente positivas,
+algunas de ellas considerablemente superiores
+a las registradas durante los años posteriores.
+
+Asimismo, durante 2020 se identifica una
+concentración de variaciones negativas de
+magnitud considerable, particularmente
+durante el segundo trimestre del año.
+
+En los años posteriores se observa una reducción
+visual de la amplitud de las fluctuaciones
+mensuales respecto a los episodios más
+pronunciados de la serie.
+
+No obstante, esta apreciación gráfica requiere
+complementarse mediante medidas estadísticas
+que permitan cuantificar las diferencias
+en el comportamiento de las tasas de variación.
+
+
+### Principales fluctuaciones mensuales
+
+Las mayores variaciones mensuales positivas
+del empleo registrado se concentran durante
+2011, destacándose mayo y junio, con tasas
+aproximadas del 2,38 % y 2,00 %,
+respectivamente.
+
+Por otra parte, las mayores contracciones
+mensuales se registran durante abril y mayo
+de 2020, con tasas aproximadas del −3,12 %
+y −2,74 %, respectivamente.
+
+Durante junio de 2020 también se registra
+una contracción considerable, correspondiente
+al −1,28 %.
+
+La concentración de variaciones negativas
+durante meses consecutivos evidencia que
+la contracción observada durante el segundo
+trimestre de 2020 no corresponde únicamente
+a una fluctuación mensual aislada.
+
+Adicionalmente, se identifica una contracción
+del 1,42 % durante enero de 2016, lo que
+permite reconocer episodios de disminución
+considerable anteriores a la pandemia.
+
+Estos resultados permiten identificar
+episodios de expansión y contracción de
+magnitud destacable dentro de la serie,
+sin establecer todavía una clasificación
+estadística formal de observaciones atípicas.
+
+
+### Comportamiento anual de las variaciones mensuales
+
+Con la finalidad de cuantificar las diferencias
+en el comportamiento de las fluctuaciones
+mensuales, se calcularon estadísticas descriptivas
+de las tasas de variación para cada año.
+
+La @tbl-variaciones-mensuales presenta las medidas
+de tendencia central, dispersión y los valores
+extremos de las variaciones mensuales del empleo
+registrado.
+
+```{r}
+#| label: tbl-variaciones-mensuales
+#| tbl-cap: "Estadísticas descriptivas anuales de las variaciones mensuales del empleo registrado, 2011–2026."
+
+tabla_variaciones_mensuales <- leer_tabla(
+  "03_variaciones_mensuales.csv"
+)
+
+tabla_mensual_presentacion <- tabla_variaciones_mensuales |>
+  transmute(
+    Año = if_else(
+      observaciones < 12,
+      paste0(anio, "*"),
+      as.character(anio)
+    ),
+    n = observaciones,
+    Media = formato_decimal(media, 3),
+    Mediana = formato_decimal(mediana, 3),
+    DE = formato_decimal(desviacion_estandar, 3),
+    `Mín.` = formato_decimal(minimo, 3),
+    `Máx.` = formato_decimal(maximo, 3),
+    RIC = formato_decimal(rango_intercuartilico, 3)
+  )
+
+presentar_tabla(
+  tabla_mensual_presentacion,
+  alineacion = c(
+    "l", "r", "r", "r",
+    "r", "r", "r", "r"
+  )
+)
+```
+
+*Nota:* n: número de tasas de variación mensual
+válidas; DE: desviación estándar; RIC: rango
+intercuartílico. La media, mediana, mínimo y
+máximo se expresan en porcentajes, mientras que
+la DE y el RIC se expresan en puntos porcentuales.
+Los años identificados con un asterisco contienen
+menos de doce tasas válidas: febrero–diciembre
+de 2011 y enero–mayo de 2026.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Comportamiento previo a la pandemia
+
+Durante los primeros años de la ventana temporal
+principal se registran tasas de variación mensual
+promedio considerablemente positivas.
+
+En 2011, la media de las variaciones mensuales
+alcanza aproximadamente el 1,450 %, mientras
+que en 2012 y 2013 disminuye hasta el 0,892 %
+y el 0,562 %, respectivamente.
+
+Esta evolución refleja una desaceleración
+progresiva del ritmo promedio de crecimiento
+mensual durante los primeros años de la serie.
+
+Durante 2015 y 2016 se registran medias negativas,
+destacándose este último año con una variación
+mensual promedio del −0,270 %.
+
+Posteriormente, durante 2017 y 2018 se recuperan
+las tasas promedio positivas, acompañadas de
+una menor dispersión respecto a 2016.
+
+En 2019, la variación mensual promedio se sitúa
+aproximadamente en el −0,052 %, con una
+desviación estándar de 0,252 puntos porcentuales.
+
+Estos resultados permiten caracterizar 2019
+como un año con fluctuaciones mensuales
+relativamente moderadas, aunque con una
+variación promedio ligeramente negativa.
+
+
+#### Alteraciones durante 2020
+
+El año 2020 presenta un comportamiento
+diferenciado respecto a los demás años
+analizados.
+
+La variación mensual promedio alcanza
+aproximadamente el −0,719 %, correspondiente
+al menor valor anual observado durante la
+ventana temporal principal.
+
+Asimismo, la desviación estándar alcanza
+1,130 puntos porcentuales, siendo aproximadamente
+4,48 veces superior a la registrada durante 2019.
+
+El rango intercuartílico también aumenta,
+pasando de 0,391 puntos porcentuales en 2019
+a 0,774 puntos porcentuales en 2020.
+
+La coincidencia de una media negativa,
+una elevada desviación estándar y un mayor
+rango intercuartílico evidencia que durante
+2020 se produjo tanto una contracción
+promedio como un incremento considerable
+de la dispersión de las variaciones mensuales.
+
+Adicionalmente, la media resulta más negativa
+que la mediana, comportamiento compatible
+con la presencia de contracciones mensuales
+de magnitud considerable.
+
+Estos resultados permiten identificar 2020
+como un año particularmente diferenciado
+dentro de la evolución temporal del empleo
+registrado, sin establecer todavía la
+existencia formal de un cambio estructural.
+
+
+#### Evolución posterior a 2020
+
+A partir de 2021 se observa una reducción
+considerable de la dispersión de las tasas
+de variación mensual.
+
+La desviación estándar disminuye desde
+1,130 puntos porcentuales en 2020 hasta
+0,233 puntos porcentuales en 2021.
+
+Simultáneamente, la variación mensual promedio
+pasa a ser positiva, alcanzando aproximadamente
+el 0,249 %.
+
+Durante 2022, la media de las variaciones
+mensuales aumenta hasta el 0,268 %, mientras
+que la desviación estándar disminuye ligeramente
+hasta 0,228 puntos porcentuales.
+
+La combinación de una variación promedio
+positiva y una dispersión relativamente reducida
+permite identificar 2022 como un año de interés
+dentro del proceso de recuperación del empleo
+registrado.
+
+Durante 2023 y 2024 se observa una desaceleración
+del crecimiento mensual promedio, con tasas
+aproximadas del 0,119 % y 0,045 %,
+respectivamente.
+
+No obstante, la dispersión de las variaciones
+mensuales permanece considerablemente por
+debajo de la registrada durante 2020.
+
+En 2025, la variación mensual promedio aumenta
+hasta el 0,187 %, acompañada de una desviación
+estándar de 0,202 puntos porcentuales.
+
+Esta última constituye la menor desviación
+estándar anual observada entre los años
+analizados.
+
+Durante los primeros cinco meses de 2026,
+la variación mensual promedio se mantiene
+positiva, alcanzando aproximadamente el
+0,149 %.
+
+Sin embargo, debido a la cobertura parcial
+de 2026, sus estadísticas deben interpretarse
+con cautela al compararlas con las de los
+años completos.
+
+
+#### Implicaciones para la delimitación temporal
+
+Los resultados permiten identificar una
+reducción considerable de la dispersión
+de las fluctuaciones mensuales a partir
+de 2021.
+
+En particular, durante el período 2021–2025,
+las desviaciones estándar anuales de las
+variaciones mensuales se mantienen entre
+aproximadamente 0,202 y 0,288 puntos
+porcentuales.
+
+Estas magnitudes resultan comparables
+a las observadas durante los años
+inmediatamente anteriores a la pandemia.
+
+Asimismo, todos los años completos
+posteriores a 2020 presentan tasas de
+variación mensual promedio positivas.
+
+No obstante, la reducción de la dispersión
+de las fluctuaciones mensuales no implica
+necesariamente que el empleo registrado
+haya recuperado sus niveles previos a
+la pandemia.
+
+Por consiguiente, resulta necesario distinguir
+entre la moderación de las fluctuaciones
+mensuales y la recuperación de los niveles
+del indicador.
+
+La evidencia obtenida permite considerar
+los años posteriores a 2020 como posibles
+ventanas temporales de interés.
+
+Sin embargo, la identificación de un período
+adecuado para la investigación principal
+requiere complementar estos resultados
+mediante el análisis de las variaciones
+interanuales, la recuperación de los niveles
+de empleo y las técnicas de análisis
+temporal previstas en las siguientes etapas.
+
+## Variaciones interanuales
+
+
+El análisis de las variaciones interanuales
+permite examinar los cambios relativos del
+empleo registrado respecto al mismo mes
+del año anterior.
+
+Esta comparación complementa el análisis
+de las variaciones mensuales, al reducir
+parcialmente la influencia de los patrones
+estacionales recurrentes y proporcionar
+una perspectiva de crecimiento en un
+horizonte temporal de doce meses.
+
+Las tasas de variación interanual se
+calcularon de acuerdo con la
+@eq-variacion-interanual, considerando
+la ventana temporal principal.
+
+Como resultado, se obtuvieron 173 tasas
+de variación interanual válidas,
+correspondientes al período comprendido
+entre enero de 2012 y mayo de 2026.
+
+Las primeras doce observaciones no disponen
+de tasas interanuales debido a la ausencia
+de observaciones correspondientes al mismo
+mes del año anterior dentro de la ventana
+temporal seleccionada.
+
+La @fig-variacion-interanual presenta la
+evolución de las tasas de variación
+interanual del empleo registrado.
+
+```{r}
+#| label: fig-variacion-interanual
+#| fig-cap: "Variaciones interanuales del empleo registrado en Ecuador, enero de 2012 – mayo de 2026."
+#| out-width: "100%"
+
+incluir_figura("05_variacion_interanual.png")
+```
+
+La representación gráfica permite identificar
+diferentes etapas en el comportamiento
+del crecimiento interanual.
+
+Durante los primeros años se observa una
+desaceleración progresiva de las tasas
+de crecimiento, seguida de un período
+de contracción durante 2016.
+
+Posteriormente, se identifica una recuperación
+del crecimiento interanual, aunque con
+magnitudes inferiores a las registradas
+durante los primeros años de la serie.
+
+Durante 2020 se observa una contracción
+pronunciada, seguida de una recuperación
+progresiva de las tasas interanuales
+durante 2021.
+
+En los años posteriores se identifica
+una persistencia de tasas positivas,
+acompañada de diferentes ritmos de
+crecimiento.
+
+No obstante, las tasas interanuales
+consecutivas comparten parte de su horizonte
+temporal de comparación, por lo que
+no deben interpretarse como observaciones
+estadísticamente independientes.
+
+
+### Principales fluctuaciones interanuales
+
+Las mayores tasas de crecimiento interanual
+se concentran durante los primeros meses
+de 2012, destacándose enero, febrero y
+marzo, con valores aproximados del
+17,7 %, 16,9 % y 16,8 %, respectivamente.
+
+Estas magnitudes resultan coherentes con
+la etapa de expansión del empleo registrado
+identificada durante los primeros años
+de la serie histórica.
+
+Por otra parte, las mayores contracciones
+interanuales se concentran durante el
+segundo semestre de 2020.
+
+La mayor disminución interanual se registra
+en septiembre de 2020, con una tasa
+aproximada del −9,14 %, seguida de agosto,
+con una contracción del −8,89 %.
+
+A diferencia de las variaciones mensuales,
+cuyas mayores contracciones se concentraron
+durante el segundo trimestre de 2020,
+las variaciones interanuales reflejan
+la persistencia de niveles de empleo
+inferiores a los registrados durante
+los mismos meses del año anterior.
+
+Esta diferencia evidencia el carácter
+complementario de ambos indicadores
+de crecimiento.
+
+Mientras las variaciones mensuales permiten
+identificar cambios de corto plazo, las
+variaciones interanuales permiten examinar
+la evolución del empleo registrado en
+un horizonte temporal más amplio.
+
+
+### Comportamiento anual de las variaciones interanuales
+
+Con la finalidad de examinar las diferencias
+en el comportamiento del crecimiento interanual,
+se calcularon estadísticas descriptivas de las
+tasas de variación correspondientes a cada año.
+
+La @tbl-variaciones-interanuales presenta las
+medidas de tendencia central, dispersión y
+los valores extremos de las variaciones
+interanuales del empleo registrado.
+
+```{r}
+#| label: tbl-variaciones-interanuales
+#| tbl-cap: "Estadísticas descriptivas anuales de las variaciones interanuales del empleo registrado, 2012–2026."
+
+tabla_variaciones_interanuales <- leer_tabla(
+  "04_variaciones_interanuales.csv"
+)
+
+tabla_interanual_presentacion <- tabla_variaciones_interanuales |>
+  transmute(
+    Año = if_else(
+      observaciones < 12,
+      paste0(anio, "*"),
+      as.character(anio)
+    ),
+    n = observaciones,
+    Media = formato_decimal(media, 3),
+    Mediana = formato_decimal(mediana, 3),
+    DE = formato_decimal(desviacion_estandar, 3),
+    `Mín.` = formato_decimal(minimo, 3),
+    `Máx.` = formato_decimal(maximo, 3),
+    RIC = formato_decimal(rango_intercuartilico, 3)
+  )
+
+presentar_tabla(
+  tabla_interanual_presentacion,
+  alineacion = c(
+    "l", "r", "r", "r",
+    "r", "r", "r", "r"
+  )
+)
+```
+
+*Nota:* n: número de tasas de variación interanual
+válidas; DE: desviación estándar; RIC: rango
+intercuartílico. La media, mediana, mínimo y
+máximo se expresan en porcentajes, mientras que
+la DE y el RIC se expresan en puntos porcentuales.
+Los resultados de 2026 corresponden únicamente
+al período comprendido entre enero y mayo.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Comportamiento previo a la pandemia
+
+Durante los primeros años de la ventana temporal
+analizada se registran tasas de crecimiento
+interanual considerablemente elevadas.
+
+En 2012, la variación interanual promedio
+alcanza aproximadamente el 14,0 %, disminuyendo
+progresivamente hasta el 9,37 % en 2013,
+el 4,92 % en 2014 y el 2,11 % en 2015.
+
+Esta evolución evidencia una desaceleración
+del ritmo de crecimiento interanual durante
+los primeros años de la serie.
+
+En 2016 se registra una variación interanual
+promedio del −3,81 %, acompañada de valores
+mínimos y máximos negativos.
+
+Este resultado indica que durante los doce
+meses de 2016 el empleo registrado permaneció
+por debajo de los niveles correspondientes
+a los mismos meses del año anterior.
+
+Durante 2017, la variación interanual promedio
+se aproxima a cero, mientras que en 2018
+se recupera el crecimiento, alcanzando
+una media del 1,96 %.
+
+En 2019, el crecimiento interanual promedio
+disminuye hasta aproximadamente el 0,593 %,
+con una desviación estándar de 0,868 puntos
+porcentuales.
+
+Asimismo, la presencia de valores interanuales
+negativos y positivos durante dicho año
+evidencia que la baja dispersión de los
+niveles del empleo registrado no implica
+necesariamente un crecimiento interanual
+uniforme.
+
+
+#### Contracción y transición durante 2020–2021
+
+Durante 2020, la variación interanual promedio
+del empleo registrado alcanza aproximadamente
+el −6,20 %, correspondiente al menor promedio
+anual de la ventana temporal analizada.
+
+La mediana se sitúa en el −8,17 %, mientras
+que los valores extremos se encuentran
+comprendidos entre el −9,14 % y el −0,582 %.
+
+El hecho de que el valor máximo sea negativo
+indica que durante todos los meses de 2020
+el empleo registrado permaneció por debajo
+del nivel correspondiente al mismo mes
+del año anterior.
+
+Adicionalmente, la desviación estándar
+alcanza 3,50 puntos porcentuales y el rango
+intercuartílico se incrementa hasta
+5,18 puntos porcentuales.
+
+Durante 2021, la variación interanual promedio
+permanece negativa, situándose aproximadamente
+en el −0,931 %.
+
+Sin embargo, la mediana alcanza un valor
+positivo del 1,36 %, mientras que las tasas
+interanuales se encuentran comprendidas
+entre el −8,36 % y el 3,02 %.
+
+La desviación estándar y el rango intercuartílico
+alcanzan 4,62 y 7,58 puntos porcentuales,
+respectivamente, constituyendo los mayores
+valores anuales de ambas medidas durante
+el período analizado.
+
+Estos resultados reflejan la coexistencia
+de contracciones interanuales pronunciadas
+y tasas de crecimiento positivas durante
+un mismo año.
+
+Este comportamiento resulta compatible con
+una etapa de transición entre la contracción
+y la recuperación del empleo registrado.
+
+Asimismo, parte de la dispersión observada
+puede encontrarse asociada al efecto base,
+debido a que las tasas interanuales de 2021
+utilizan como referencia los diferentes
+niveles registrados durante 2020.
+
+
+#### Comportamiento posterior a 2021
+
+Durante 2022 se identifica un comportamiento
+diferenciado respecto a los años anteriores.
+
+La variación interanual promedio alcanza
+aproximadamente el 3,38 %, coincidiendo,
+a la precisión presentada, con la mediana.
+
+Asimismo, las tasas interanuales se mantienen
+dentro de un intervalo relativamente reducido,
+comprendido entre el 3,18 % y el 3,54 %.
+
+La desviación estándar alcanza aproximadamente
+0,100 puntos porcentuales, mientras que el
+rango intercuartílico se sitúa en 0,102 puntos
+porcentuales.
+
+Ambas medidas constituyen los menores valores
+anuales observados durante la ventana temporal
+analizada.
+
+Por consiguiente, durante 2022 se identifica
+una combinación de crecimiento interanual
+positivo y una elevada concentración de
+las tasas alrededor de su promedio.
+
+Durante 2023 y 2024 se observa una desaceleración
+del crecimiento interanual, con tasas promedio
+aproximadas del 2,35 % y 0,737 %, respectivamente.
+
+No obstante, los valores mínimos de ambos
+años permanecen positivos, evidenciando
+la continuidad del crecimiento respecto
+a los mismos meses del año anterior.
+
+En 2025, la variación interanual promedio
+aumenta hasta el 1,53 %, mientras que durante
+los primeros cinco meses de 2026 alcanza
+aproximadamente el 2,28 %.
+
+Estos resultados reflejan un repunte del
+crecimiento interanual después de la
+desaceleración observada durante 2023 y 2024.
+
+Sin embargo, las estadísticas de 2026
+corresponden a un período parcial, por lo
+que su comparación con los años completos
+debe realizarse con cautela.
+
+
+#### Implicaciones para la delimitación temporal
+
+La comparación conjunta de las variaciones
+mensuales e interanuales permite identificar
+diferencias en los momentos en que disminuye
+la dispersión de las tasas de crecimiento.
+
+Mientras que las variaciones mensuales
+presentan una reducción considerable de
+su dispersión durante 2021, las variaciones
+interanuales alcanzan durante dicho año
+sus mayores medidas de dispersión.
+
+En contraste, durante 2022 se observa
+simultáneamente una dispersión relativamente
+reducida de las variaciones mensuales
+e interanuales.
+
+Adicionalmente, las tasas de crecimiento
+promedio correspondientes a ambos horizontes
+temporales presentan valores positivos.
+
+Estos resultados proporcionan evidencia
+descriptiva para considerar 2022 como
+un posible año de inicio del período
+de estudio de la investigación principal.
+
+Sin embargo, la baja dispersión de las
+variaciones interanuales debe interpretarse
+considerando el solapamiento de sus horizontes
+temporales de comparación y la posible
+influencia de los efectos base.
+
+Por consiguiente, los resultados no permiten
+establecer por sí solos la existencia
+de un régimen temporal estable.
+
+La delimitación definitiva del período
+de estudio requiere complementar esta
+evidencia mediante el análisis de la
+recuperación de los niveles de empleo,
+la descomposición temporal, la volatilidad
+y la identificación de posibles cambios
+estructurales.
+
+
+### Persistencia del crecimiento interanual
+
+El análisis de la secuencia temporal de las
+tasas de variación interanual permite
+identificar un período prolongado de
+crecimiento positivo del empleo registrado.
+
+La última variación interanual negativa
+se registra durante mayo de 2021, con
+una tasa aproximada del −0,807 %.
+
+Desde junio de 2021 hasta mayo de 2026
+se identifican 60 meses consecutivos
+con tasas de variación interanual positivas.
+
+Durante este intervalo, las tasas presentan
+un promedio aproximado del 2,07 %, con
+valores comprendidos entre el 0,319 %
+y el 3,54 %.
+
+La persistencia de tasas positivas evidencia
+que durante este intervalo el empleo
+registrado supera continuamente los niveles
+correspondientes a los mismos meses del
+año anterior.
+
+No obstante, este comportamiento no implica
+necesariamente que se hayan recuperado
+los niveles registrados antes de la pandemia,
+puesto que las tasas interanuales utilizan
+referencias temporales que cambian cada mes.
+
+Por esta razón, resulta necesario complementar
+el análisis mediante un indicador que permita
+comparar los niveles observados con una
+referencia fija correspondiente a 2019.
+
+
+
+## Recuperación respecto al nivel de 2019
+
+
+La persistencia de tasas de crecimiento
+interanual positivas no implica necesariamente
+la recuperación de los niveles de empleo
+registrados antes de la pandemia.
+
+Por esta razón, se realizó un análisis
+complementario utilizando como referencia
+los niveles promedio mensuales del empleo
+registrado y las plazas de empleo registrado
+durante 2019.
+
+La selección de este año como referencia
+permite establecer un punto de comparación
+anterior a la contracción observada durante
+2020.
+
+Asimismo, la caracterización descriptiva
+realizada anteriormente permite identificar
+una reducida dispersión de los niveles
+del empleo registrado durante 2019.
+
+Los niveles de referencia se calcularon
+de acuerdo con la @eq-referencia, mientras
+que los índices de recuperación se
+obtuvieron mediante la
+@eq-indice-recuperacion.
+
+La utilización de una referencia fija
+permite examinar la evolución de ambos
+indicadores en relación con sus respectivos
+niveles promedio previos a la pandemia.
+
+No obstante, estos índices no incorporan
+un ajuste estacional ni representan una
+estimación de la trayectoria que habría
+seguido el empleo registrado en ausencia
+de la pandemia.
+
+
+### Evolución de los índices de recuperación
+
+La @fig-indice-recuperacion presenta
+la evolución de los índices de recuperación
+del empleo registrado y las plazas de
+empleo registrado desde enero de 2019
+hasta mayo de 2026.
+
+```{r}
+#| label: fig-indice-recuperacion
+#| fig-cap: "Índices de recuperación del empleo registrado y las plazas de empleo registrado en Ecuador, 2019–2026 (promedio de 2019 = 100)."
+#| out-width: "100%"
+
+incluir_figura("06_indice_recuperacion.png")
+```
+
+Durante 2019, ambos indicadores presentan
+fluctuaciones alrededor de sus respectivos
+niveles de referencia.
+
+A partir de 2020 se observa una disminución
+pronunciada de los índices, alcanzando
+niveles considerablemente inferiores
+a los registrados durante 2019.
+
+Durante 2021 y los años posteriores se
+identifica una trayectoria general de
+recuperación, aunque con diferentes ritmos
+de crecimiento y fluctuaciones mensuales.
+
+A pesar de la persistencia de tasas
+interanuales positivas desde junio de 2021,
+los niveles de ambos indicadores permanecen
+por debajo de sus respectivas referencias
+durante un período prolongado.
+
+Este comportamiento permite distinguir
+entre la recuperación del crecimiento
+interanual y la recuperación efectiva
+de los niveles de empleo registrados
+antes de la pandemia.
+
+Hacia el tramo final de la serie, ambos
+indicadores superan sus respectivos
+niveles de referencia.
+
+Sin embargo, para determinar si dicha
+recuperación presenta continuidad temporal,
+resulta necesario examinar la duración
+de los intervalos durante los cuales
+los índices permanecen iguales o
+superiores a 100.
+
+
+La @tbl-referencia-2019 presenta los niveles
+promedio mensuales utilizados como referencia
+para la construcción de los índices de
+recuperación.
+
+```{r}
+#| label: tbl-referencia-2019
+#| tbl-cap: "Niveles promedio mensuales de referencia del empleo registrado y las plazas de empleo registrado durante 2019."
+
+tabla_referencia_2019 <- leer_tabla(
+  "05_referencia_2019.csv"
+)
+
+tabla_referencia_presentacion <- tabla_referencia_2019 |>
+  transmute(
+    Indicador = recode(
+      indicador,
+      "Plazas registradas" = "Plazas de empleo registrado"
+    ),
+    `Nivel de referencia` = formato_entero(
+      nivel_referencia
+    )
+  )
+
+presentar_tabla(
+  tabla_referencia_presentacion,
+  alineacion = c("l", "r")
+)
+```
+
+*Nota:* los niveles de referencia corresponden
+al promedio aritmético de las doce observaciones
+mensuales de cada indicador durante 2019.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+El nivel promedio mensual de referencia
+del empleo registrado corresponde a
+aproximadamente 3 331 112 personas,
+mientras que el de las plazas de empleo
+registrado asciende a 3 399 575 plazas.
+
+Cada indicador se compara con su propio
+nivel de referencia, permitiendo examinar
+su evolución relativa independientemente
+de las diferencias existentes entre
+sus magnitudes originales.
+
+
+### Identificación de la recuperación sostenida
+
+Con la finalidad de determinar si la recuperación
+de los niveles de referencia presenta continuidad
+temporal, se identificaron los intervalos durante
+los cuales los índices permanecen iguales o
+superiores a 100.
+
+La evaluación se realizó a partir de enero
+de 2021, considerando como criterio de
+recuperación sostenida la permanencia durante
+al menos doce meses consecutivos en niveles
+iguales o superiores a la referencia.
+
+La @tbl-recuperacion-sostenida presenta
+las características de los intervalos de
+recuperación identificados para ambos
+indicadores.
+
+```{r}
+#| label: tbl-recuperacion-sostenida
+#| tbl-cap: "Intervalos de recuperación del empleo registrado y las plazas de empleo registrado respecto al promedio de 2019."
+
+tabla_recuperacion <- leer_tabla(
+  "06_resumen_recuperacion.csv"
+)
+
+tabla_recuperacion_presentacion <- tabla_recuperacion |>
+  transmute(
+    Indicador = recode(
+      indicador,
+      "Empleo registrado" = "Empleo",
+      "Plazas registradas" = "Plazas"
+    ),
+    Inicio = format(
+      as.Date(fecha_inicio), "%m/%Y"
+    ),
+    Fin = format(
+      as.Date(fecha_fin), "%m/%Y"
+    ),
+    Meses = meses_consecutivos,
+    `Mín.` = formato_decimal(indice_minimo),
+    `Máx.` = formato_decimal(indice_maximo),
+    Media = formato_decimal(indice_promedio),
+    Sostenida = if_else(
+      recuperacion_sostenida,
+      "Sí",
+      "No"
+    )
+  )
+
+presentar_tabla(
+  tabla_recuperacion_presentacion,
+  alineacion = c(
+    "l", "c", "c", "r",
+    "r", "r", "r", "c"
+  )
+)
+```
+
+*Nota:* los valores mínimo, máximo y promedio
+corresponden al índice de recuperación
+(2019 = 100). La recuperación sostenida
+se define mediante la permanencia del índice
+en valores iguales o superiores a 100 durante
+al menos doce meses consecutivos. Ambos
+intervalos permanecen vigentes al cierre
+de la ventana temporal analizada.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Recuperación del empleo registrado
+
+El empleo registrado alcanza nuevamente
+su nivel promedio de referencia durante
+mayo de 2025.
+
+Desde dicho mes hasta mayo de 2026,
+el índice de recuperación permanece
+en valores iguales o superiores a 100,
+acumulando trece meses consecutivos.
+
+El criterio operativo de recuperación
+sostenida se cumple durante abril de 2026,
+cuando se completan doce meses consecutivos
+en niveles iguales o superiores a la
+referencia establecida.
+
+Estos resultados permiten identificar
+mayo de 2025 como el inicio del intervalo
+de recuperación sostenida observado
+para el empleo registrado.
+
+No obstante, debe distinguirse entre
+la fecha de inicio de dicho intervalo
+y el momento en que se dispone de
+observaciones suficientes para verificar
+el cumplimiento del criterio de persistencia.
+
+
+#### Recuperación de las plazas de empleo registrado
+
+Las plazas de empleo registrado alcanzan
+nuevamente su nivel promedio de referencia
+durante junio de 2025, un mes después
+del empleo registrado.
+
+Desde junio de 2025 hasta mayo de 2026,
+el índice de recuperación permanece
+en valores iguales o superiores a 100,
+acumulando doce meses consecutivos.
+
+Por consiguiente, el criterio operativo
+de recuperación sostenida se cumple
+durante mayo de 2026, coincidiendo con
+la última observación disponible de
+la ventana temporal analizada.
+
+Estos resultados permiten identificar
+una diferencia de un mes entre el inicio
+de los intervalos de recuperación sostenida
+de ambos indicadores.
+
+Sin embargo, esta diferencia no constituye
+evidencia suficiente para establecer una
+relación sistemática de anticipación o
+rezago entre sus respectivas dinámicas
+temporales.
+
+
+#### Comparación conjunta de la recuperación
+
+El análisis conjunto evidencia que ambos indicadores cumplen el criterio operativo de recuperación sostenida al finalizar la ventana temporal analizada.
+
+Aunque el empleo registrado alcanza su nivel de referencia un mes antes que las plazas de empleo registrado, ambos presentan intervalos consecutivos de recuperación que permanecen vigentes hasta mayo de 2026.
+
+Durante su respectivo intervalo de recuperación, el índice del empleo registrado presenta un valor mínimo de 100,17, un máximo de 102,35 y un promedio de 101,26. Por su parte, el índice de las plazas de empleo registrado presenta un valor mínimo de 100,19, un máximo de 102,22 y un promedio de 101,22.
+
+Estos resultados indican que ambos indicadores permanecieron estrictamente por encima de sus respectivos niveles de referencia durante la totalidad de los intervalos identificados.
+
+En términos relativos, los niveles promedio observados durante dichos intervalos superan sus respectivas referencias de 2019 en aproximadamente un 1,26 % para el empleo registrado y un 1,22 % para las plazas de empleo registrado, reflejando magnitudes de recuperación relativamente moderadas.
+
+No obstante, la comparación de los índices promedio debe realizarse considerando que los intervalos presentan distintas fechas de inicio y diferente cantidad de observaciones. Por consiguiente, estos resultados permiten caracterizar descriptivamente la magnitud de la recuperación, sin determinar si existen diferencias estadísticamente significativas entre ambos indicadores.
+
+Asimismo, se identifica una diferencia temporal considerable entre el inicio del crecimiento interanual positivo persistente y la recuperación del nivel promedio de referencia del empleo registrado.
+
+Mientras que las tasas de crecimiento interanual permanecen positivas desde junio de 2021, la recuperación del nivel promedio de 2019 se alcanza durante mayo de 2025, lo que representa una diferencia temporal de 47 meses.
+
+Este resultado evidencia que la recuperación del crecimiento y la recuperación de los niveles del indicador constituyen fenómenos temporalmente diferenciados.
+
+Por otra parte, alcanzar nuevamente los niveles promedio de 2019 no implica necesariamente recuperar la trayectoria de crecimiento previa a la pandemia ni la estructura ocupacional existente durante dicho año.
+
+#### Implicaciones para la delimitación temporal
+
+Los resultados obtenidos permiten distinguir
+diferentes dimensiones del proceso de
+recuperación del empleo registrado.
+
+La moderación de las fluctuaciones mensuales
+se identifica a partir de 2021, mientras
+que durante 2022 se observa una dispersión
+relativamente reducida de las variaciones
+mensuales e interanuales.
+
+Sin embargo, la recuperación de los niveles
+promedio registrados durante 2019 se alcanza
+varios años después.
+
+La utilización exclusiva de la recuperación
+sostenida como criterio de delimitación
+temporal conduciría a seleccionar un intervalo
+relativamente reducido para la investigación
+principal.
+
+Esta restricción podría limitar la capacidad
+de examinar la evolución temporal de las
+características estructurales del empleo
+registrado.
+
+Por consiguiente, la recuperación del nivel
+de referencia se considera una dimensión
+complementaria dentro del proceso de
+delimitación temporal, en lugar de constituir
+un criterio único de selección.
+
+La identificación de un período adecuado
+requiere considerar conjuntamente la
+evolución de los niveles, las tasas de
+crecimiento, la regularidad de las
+fluctuaciones y los posibles cambios
+en la dinámica temporal.
+
+Adicionalmente, la recuperación de los
+niveles agregados no garantiza que la
+composición del empleo registrado haya
+recuperado sus características previas
+a la pandemia.
+
+En consecuencia, resulta necesario
+complementar estos resultados mediante
+las siguientes etapas del análisis
+estadístico.
+
+## Comportamiento estacional
+
+
+El análisis del comportamiento estacional
+permite examinar la presencia de patrones
+recurrentes en las variaciones mensuales
+del empleo registrado asociados a los
+diferentes meses del año.
+
+La identificación de estos patrones resulta
+relevante para distinguir las fluctuaciones
+habituales de aquellas que podrían encontrarse
+asociadas a alteraciones extraordinarias
+en la dinámica temporal del indicador.
+
+Para este propósito, las tasas de variación
+mensual se agruparon de acuerdo con el mes
+calendario correspondiente, considerando
+las 184 observaciones válidas de la ventana
+temporal principal.
+
+Posteriormente, se realizó una comparación
+entre los períodos 2016–2019 y 2021–2024,
+con la finalidad de examinar posibles
+similitudes y diferencias en el comportamiento
+mensual anterior y posterior a la contracción
+observada durante 2020.
+
+El análisis se fundamenta en la distribución
+de las tasas de variación mensual, sus medidas
+de tendencia central, dispersión y la
+frecuencia de variaciones positivas.
+
+No obstante, este procedimiento constituye
+una aproximación descriptiva al comportamiento
+estacional y no representa una estimación
+formal del componente estacional de la
+serie temporal.
+
+### Caracterización general del comportamiento mensual
+
+La @fig-comportamiento-estacional presenta
+la distribución de las tasas de variación
+mensual del empleo registrado agrupadas
+según el mes calendario.
+
+```{r}
+#| label: fig-comportamiento-estacional
+#| fig-cap: "Distribución de las variaciones mensuales del empleo registrado según el mes calendario, 2011–2026."
+#| out-width: "100%"
+
+incluir_figura("07_comportamiento_estacional.png")
+```
+
+La representación mediante diagramas de caja
+permite examinar las diferencias existentes
+entre los meses del año en términos de
+tendencia central, dispersión y presencia
+de observaciones extremas.
+
+Se identifican diferencias en la distribución
+de las variaciones mensuales, tanto en la
+magnitud como en el signo de sus medianas.
+
+Asimismo, determinados meses presentan una
+mayor dispersión, lo que evidencia diferencias
+en la heterogeneidad de las tasas de variación
+observadas a lo largo del año.
+
+Sin embargo, estas distribuciones incorporan
+observaciones correspondientes a diferentes
+etapas de la evolución del empleo registrado,
+incluyendo períodos de expansión, contracción
+y recuperación.
+
+Por consiguiente, parte de la dispersión
+observada puede encontrarse asociada a
+cambios en la dinámica temporal del empleo
+y no exclusivamente a factores estacionales.
+
+La @tbl-resumen-estacional presenta las estadísticas
+descriptivas de las variaciones mensuales del empleo
+registrado agrupadas según el mes calendario.
+
+```{r}
+#| label: tbl-resumen-estacional
+#| tbl-cap: "Estadísticas descriptivas de las variaciones mensuales del empleo registrado según el mes calendario, 2011–2026."
+
+tabla_estacional <- leer_tabla(
+  "07_resumen_estacional.csv"
+)
+
+tabla_estacional_presentacion <- tabla_estacional |>
+  transmute(
+    Mes = mes,
+    n = observaciones,
+    Media = formato_decimal(media, 3),
+    Mediana = formato_decimal(mediana, 3),
+    DE = formato_decimal(desviacion_estandar, 3),
+    `Mín.` = formato_decimal(minimo, 3),
+    `Máx.` = formato_decimal(maximo, 3),
+    RIC = formato_decimal(rango_intercuartilico, 3)
+  )
+
+presentar_tabla(
+  tabla_estacional_presentacion,
+  alineacion = c(
+    "l", "r", "r", "r",
+    "r", "r", "r", "r"
+  )
+)
+```
+
+*Nota:* n: número de observaciones válidas;
+DE: desviación estándar; RIC: rango intercuartílico.
+La media, mediana, mínimo y máximo se expresan
+en porcentajes, mientras que la DE y el RIC
+se expresan en puntos porcentuales.
+
+Las diferencias en el número de observaciones
+por mes se deben a los límites temporales de
+la serie de variaciones mensuales, comprendida
+entre febrero de 2011 y mayo de 2026.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Tendencia central de las variaciones mensuales
+
+Las medidas de tendencia central permiten
+identificar diferencias en el comportamiento
+de las variaciones mensuales del empleo
+registrado a lo largo del año.
+
+Enero y diciembre presentan medias y medianas
+negativas, con medianas aproximadas del
+−0,232 % y −0,203 %, respectivamente.
+
+Febrero presenta una mediana negativa del
+−0,071 %, aunque su media alcanza un valor
+positivo cercano al 0,055 %.
+
+Esta diferencia evidencia que la caracterización
+del comportamiento mensual puede variar
+dependiendo de la medida de tendencia central
+utilizada.
+
+Por otra parte, los meses comprendidos entre
+marzo y noviembre presentan medianas positivas.
+
+Septiembre y octubre registran las mayores
+medianas, con valores aproximados del
+0,397 % y 0,387 %, respectivamente.
+
+Estos resultados proporcionan evidencia
+descriptiva compatible con un patrón de
+contracción habitual durante determinados
+meses y de expansión durante otros.
+
+No obstante, las medidas de tendencia central
+no implican que todas las observaciones de
+un mismo mes calendario presenten el mismo
+comportamiento.
+
+
+#### Dispersión y valores extremos
+
+Abril y mayo presentan las mayores desviaciones
+estándar de las variaciones mensuales, con
+valores aproximados de 1,010 y 0,995 puntos
+porcentuales, respectivamente.
+
+Sin embargo, estos meses no presentan los
+mayores rangos intercuartílicos.
+
+En particular, mayo registra un rango
+intercuartílico de 0,295 puntos porcentuales,
+mientras que agosto presenta el mayor valor
+de esta medida, alcanzando aproximadamente
+0,472 puntos porcentuales.
+
+La diferencia entre ambas medidas de dispersión
+resulta compatible con la influencia de
+observaciones extremas sobre la desviación
+estándar.
+
+En abril y mayo se encuentran algunas de
+las mayores expansiones y contracciones
+mensuales identificadas durante el análisis
+de la serie temporal.
+
+Las contracciones de abril y mayo de 2020,
+junto con las expansiones observadas durante
+2011, contribuyen a ampliar la dispersión
+de las distribuciones correspondientes
+a estos meses.
+
+Por otra parte, diciembre presenta la menor
+desviación estándar, con aproximadamente
+0,290 puntos porcentuales, mientras que
+noviembre registra el menor rango
+intercuartílico, con 0,200 puntos porcentuales.
+
+Estos resultados evidencian la importancia
+de utilizar conjuntamente medidas de
+dispersión sensibles y resistentes a
+observaciones extremas.
+
+Por consiguiente, una elevada desviación
+estándar en un determinado mes calendario
+no debe interpretarse directamente como
+evidencia de una mayor variabilidad
+estacional inherente a dicho mes.
+
+
+#### Persistencia del crecimiento durante septiembre
+
+Septiembre presenta un comportamiento
+particular dentro de la distribución de
+las variaciones mensuales del empleo
+registrado.
+
+Además de registrar la mayor media y
+mediana, con valores aproximados del
+0,473 % y 0,397 %, respectivamente,
+constituye el único mes calendario cuyo
+valor mínimo es positivo.
+
+La menor variación mensual observada
+durante septiembre corresponde
+aproximadamente al 0,120 %.
+
+Por consiguiente, las quince observaciones
+disponibles para dicho mes presentan
+tasas de variación mensual positivas.
+
+Este comportamiento proporciona evidencia
+descriptiva de una elevada recurrencia
+del crecimiento mensual durante septiembre
+dentro de la ventana temporal analizada.
+
+Sin embargo, la ausencia de variaciones
+negativas en las observaciones disponibles
+no garantiza que este comportamiento
+se mantenga en períodos futuros.
+
+Asimismo, la identificación de un patrón
+recurrente no permite establecer por sí
+sola los factores económicos o institucionales
+que podrían explicar dicho comportamiento.
+
+
+### Comparación del comportamiento mensual entre períodos
+
+Con la finalidad de examinar la persistencia
+de los patrones mensuales identificados,
+se compararon las distribuciones de las
+variaciones mensuales correspondientes
+a los períodos 2016–2019 y 2021–2024.
+
+La selección de estos intervalos permite
+disponer de cuatro años completos en cada
+período, obteniendo 48 observaciones por
+intervalo y cuatro observaciones para
+cada mes calendario.
+
+El año 2020 se excluyó de esta comparación
+específica debido a las alteraciones
+extraordinarias observadas durante dicho
+período.
+
+Asimismo, los años posteriores a 2024
+no se incorporaron en esta comparación
+con la finalidad de mantener intervalos
+de igual duración.
+
+La @fig-comparacion-estacional presenta
+las distribuciones de las variaciones
+mensuales correspondientes a ambos
+períodos.
+
+```{r}
+#| label: fig-comparacion-estacional
+#| fig-cap: "Comparación del comportamiento mensual del empleo registrado entre los períodos 2016–2019 y 2021–2024."
+#| out-width: "100%"
+
+incluir_figura("08_comparacion_estacional.png")
+```
+
+La comparación permite identificar similitudes
+y diferencias en la distribución de las
+variaciones mensuales entre ambos períodos.
+
+La persistencia de determinados patrones
+mensuales proporciona evidencia descriptiva
+compatible con la existencia de un
+comportamiento estacional recurrente.
+
+No obstante, las diferencias observadas
+también pueden encontrarse asociadas a
+cambios en la tendencia y en el ritmo
+de crecimiento del empleo registrado.
+
+Adicionalmente, la reducida cantidad de
+observaciones disponibles por mes calendario
+en cada período limita el alcance de
+las conclusiones obtenidas.
+
+La @tbl-comparacion-estacional presenta
+una comparación de la tendencia central,
+la dispersión y la frecuencia de variaciones
+mensuales positivas entre ambos períodos.
+
+```{r}
+#| label: tbl-comparacion-estacional
+#| tbl-cap: "Comparación de las variaciones mensuales del empleo registrado entre los períodos 2016–2019 y 2021–2024."
+
+tabla_estacional_comparativa <- leer_tabla(
+  "08_comparacion_estacional.csv"
+)
+
+tabla_comparativa_presentacion <- tabla_estacional_comparativa |>
+  mutate(
+    mes = factor(
+      mes,
+      levels = c(
+        "Ene", "Feb", "Mar", "Abr",
+        "May", "Jun", "Jul", "Ago",
+        "Sep", "Oct", "Nov", "Dic"
+      )
+    ),
+    periodo = recode(
+      periodo,
+      "2016-2019" = "previo",
+      "2021-2024" = "posterior"
+    )
+  ) |>
+  select(
+    mes,
+    periodo,
+    mediana,
+    desviacion_estandar,
+    porcentaje_positivo
+  ) |>
+  pivot_wider(
+    names_from = periodo,
+    values_from = c(
+      mediana,
+      desviacion_estandar,
+      porcentaje_positivo
+    )
+  ) |>
+  arrange(mes) |>
+  transmute(
+    Mes = as.character(mes),
+    `Med. P1` = formato_decimal(
+      mediana_previo, 3
+    ),
+    `Med. P2` = formato_decimal(
+      mediana_posterior, 3
+    ),
+    `DE P1` = formato_decimal(
+      desviacion_estandar_previo, 3
+    ),
+    `DE P2` = formato_decimal(
+      desviacion_estandar_posterior, 3
+    ),
+    `Pos. P1` = formato_decimal(
+      porcentaje_positivo_previo, 0
+    ),
+    `Pos. P2` = formato_decimal(
+      porcentaje_positivo_posterior, 0
+    )
+  )
+
+presentar_tabla(
+  tabla_comparativa_presentacion,
+  alineacion = c(
+    "l", "r", "r", "r",
+    "r", "r", "r"
+  )
+)
+```
+
+*Nota:* P1: período 2016–2019;
+P2: período 2021–2024.
+Med.: mediana de las variaciones mensuales
+(%); DE: desviación estándar (puntos
+porcentuales); Pos.: porcentaje de
+variaciones mensuales positivas (%).
+Cada mes calendario dispone de cuatro
+observaciones en cada período.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Persistencia de los patrones mensuales
+
+La comparación de las medianas permite
+identificar que once de los doce meses
+calendario conservan el signo de su
+variación mensual mediana entre ambos
+períodos.
+
+Enero, febrero y diciembre mantienen
+medianas negativas, mientras que marzo,
+abril, mayo, julio, agosto, septiembre,
+octubre y noviembre presentan medianas
+positivas en ambos intervalos.
+
+Junio constituye el único mes cuya
+mediana cambia de signo, pasando de
+aproximadamente −0,125 % durante
+2016–2019 a 0,155 % durante 2021–2024.
+
+La coincidencia en el signo de las
+medianas para el 91,67 % de los meses
+calendario proporciona evidencia
+descriptiva compatible con la persistencia
+de determinados patrones mensuales.
+
+Sin embargo, esta coincidencia no
+implica que las distribuciones de las
+variaciones mensuales permanezcan
+inalteradas entre ambos períodos.
+
+
+#### Cambios en la magnitud de las variaciones
+
+Durante el período 2021–2024, diez de
+los doce meses calendario presentan
+medianas superiores a las registradas
+durante 2016–2019.
+
+Los mayores incrementos se identifican
+en marzo, mayo y junio, cuyas medianas
+aumentan aproximadamente 0,308, 0,282
+y 0,280 puntos porcentuales,
+respectivamente.
+
+Por otra parte, octubre y noviembre
+presentan ligeras disminuciones en
+sus medianas, aunque mantienen valores
+positivos durante ambos períodos.
+
+En enero, febrero y diciembre, las
+medianas permanecen negativas, pero
+presentan magnitudes de contracción
+inferiores durante el período posterior.
+
+Estos resultados indican que la
+persistencia de los patrones mensuales
+coexiste con modificaciones en la
+magnitud de las variaciones.
+
+No obstante, el incremento generalizado
+de las medianas puede encontrarse
+asociado parcialmente al mayor ritmo
+de crecimiento del empleo registrado
+durante el período posterior y no
+exclusivamente a cambios en su
+comportamiento estacional.
+
+
+#### Cambios en la dispersión
+
+La comparación de las desviaciones estándar
+permite identificar una reducción de la
+dispersión durante el período 2021–2024
+en nueve de los doce meses calendario.
+
+La mayor reducción absoluta se registra
+en enero, cuya desviación estándar
+disminuye de aproximadamente 0,619 a
+0,163 puntos porcentuales.
+
+También se identifican reducciones
+considerables durante marzo, abril,
+julio y octubre.
+
+Por otra parte, septiembre, noviembre
+y diciembre presentan incrementos en
+sus desviaciones estándar durante
+el período posterior.
+
+El rango intercuartílico, disponible
+en los resultados complementarios,
+también disminuye en ocho de los doce
+meses calendario.
+
+La coincidencia parcial entre ambas
+medidas proporciona evidencia descriptiva
+de una reducción de la dispersión en
+una parte considerable de los meses
+analizados.
+
+Sin embargo, esta reducción no se
+presenta de manera uniforme a lo
+largo del año.
+
+Adicionalmente, la disponibilidad
+de únicamente cuatro observaciones
+por mes y período limita la precisión
+de las medidas de dispersión y el
+alcance de las comparaciones realizadas.
+
+
+#### Frecuencia de variaciones mensuales positivas
+
+La frecuencia de variaciones mensuales positivas aumenta en nueve de los doce meses calendario durante el período 2021–2024. Enero y septiembre mantienen sus respectivas frecuencias, mientras que noviembre presenta una disminución.
+
+En particular, enero no registra variaciones positivas en ninguno de los dos períodos, mientras que septiembre presenta exclusivamente variaciones positivas en ambos intervalos.
+
+Durante 2021–2024, los meses de marzo, abril, mayo, julio, septiembre y octubre presentan variaciones positivas en la totalidad de sus observaciones.
+
+En términos agregados, durante 2016–2019 se identifican 24 variaciones mensuales positivas de un total de 48 observaciones, equivalentes al 50 %.
+
+Durante 2021–2024 se identifican 36 variaciones positivas de un total de 48 observaciones, equivalentes al 75 %.
+
+Esta diferencia de 25 puntos porcentuales refleja una mayor frecuencia observada de crecimiento mensual durante el período posterior.
+
+No obstante, debido al reducido número de observaciones por mes y período, cada variación positiva adicional representa un incremento de 25 puntos porcentuales en la frecuencia correspondiente al mes calendario.
+
+Por consiguiente, estas frecuencias deben interpretarse como proporciones observadas y no como probabilidades estimadas de crecimiento futuro.
+
+
+### Implicaciones para la delimitación temporal
+
+Los resultados del análisis estacional
+proporcionan evidencia descriptiva
+compatible con la existencia de
+patrones mensuales recurrentes en
+las variaciones del empleo registrado.
+
+La persistencia del signo de las
+medianas en once de los doce meses
+calendario indica que determinados
+patrones se mantienen entre los
+períodos anterior y posterior a 2020.
+
+Sin embargo, también se identifican
+modificaciones en la magnitud de
+las variaciones, la dispersión y
+la frecuencia de crecimiento mensual.
+
+En particular, el período 2021–2024
+presenta una mayor frecuencia de
+variaciones positivas y una reducción
+de la dispersión en una parte
+considerable de los meses calendario.
+
+Estos resultados complementan la
+evidencia obtenida anteriormente
+sobre la moderación de las fluctuaciones
+mensuales durante los años posteriores
+a 2020.
+
+No obstante, el análisis descriptivo
+no permite separar formalmente los
+efectos asociados a la tendencia,
+la estacionalidad y las fluctuaciones
+irregulares de la serie temporal.
+
+Por esta razón, la delimitación
+definitiva del período de estudio
+requiere complementar estos resultados
+mediante procedimientos de descomposición
+temporal y análisis de la volatilidad.
+
+Asimismo, la persistencia de determinados
+patrones mensuales no constituye por
+sí sola evidencia de estabilidad
+estructural del empleo registrado.
+
+## Identificación de observaciones atípicas
+
+
+La identificación de observaciones atípicas
+permite examinar la presencia de fluctuaciones
+extraordinarias en las variaciones mensuales
+del empleo registrado.
+
+Este análisis resulta relevante para
+determinar si las fluctuaciones de mayor
+magnitud se concentran en determinados
+períodos de la serie temporal y para
+complementar la caracterización de su
+comportamiento histórico.
+
+Para este propósito, se aplicó el criterio
+de Tukey sobre las 184 tasas de variación
+mensual válidas correspondientes a la
+ventana temporal principal.
+
+Los límites de identificación se establecieron
+a partir del primer y tercer cuartil y del
+rango intercuartílico de la distribución,
+de acuerdo con el procedimiento descrito
+en la metodología.
+
+Las observaciones situadas por debajo del
+límite inferior se clasificaron como
+atípicas inferiores, mientras que aquellas
+situadas por encima del límite superior
+se clasificaron como atípicas superiores.
+
+La clasificación se realizó utilizando
+límites globales para la totalidad de
+la ventana temporal analizada.
+
+No obstante, la identificación de una
+observación atípica no implica necesariamente
+la existencia de errores de registro ni
+justifica su eliminación.
+
+Por consiguiente, todas las observaciones
+se conservaron para las etapas posteriores
+del análisis estadístico.
+
+### Distribución temporal de las observaciones atípicas
+
+La @fig-observaciones-atipicas presenta
+la evolución de las variaciones mensuales
+del empleo registrado junto con los límites
+establecidos mediante el criterio de Tukey.
+
+```{r}
+#| label: fig-observaciones-atipicas
+#| fig-cap: "Identificación de observaciones atípicas en las variaciones mensuales del empleo registrado mediante el criterio de Tukey, 2011–2026."
+#| out-width: "100%"
+
+incluir_figura("09_observaciones_atipicas.png")
+```
+
+La representación gráfica permite identificar
+la ubicación temporal de las observaciones
+que exceden los límites establecidos.
+
+Se observa que las fluctuaciones clasificadas
+como atípicas no se distribuyen de manera
+uniforme a lo largo de la serie temporal,
+sino que presentan una concentración en
+determinados períodos.
+
+Las observaciones atípicas superiores se
+concentran durante los primeros años de
+la ventana temporal analizada, mientras
+que las observaciones atípicas inferiores
+se identifican principalmente durante
+períodos de contracción del empleo
+registrado.
+
+Esta distribución temporal proporciona
+evidencia descriptiva de diferencias
+en la magnitud de las fluctuaciones
+mensuales entre las distintas etapas
+de evolución del indicador.
+
+Sin embargo, la clasificación obtenida
+depende de los límites globales utilizados
+y no considera explícitamente los cambios
+en la tendencia, la estacionalidad ni
+la dependencia temporal de la serie.
+
+### Límites de identificación de observaciones atípicas
+
+La @tbl-limites-atipicos presenta las medidas
+estadísticas utilizadas para establecer los
+límites de identificación de observaciones
+atípicas mediante el criterio de Tukey.
+
+```{r}
+#| label: tbl-limites-atipicos
+#| tbl-cap: "Cuartiles y límites de identificación de observaciones atípicas en las variaciones mensuales del empleo registrado."
+
+tabla_limites_atipicos <- leer_tabla(
+  "09_limites_atipicos.csv"
+)
+
+tabla_limites_presentacion <- tabla_limites_atipicos |>
+  transmute(
+    Q1 = formato_decimal(q1, 3),
+    Q3 = formato_decimal(q3, 3),
+    RIC = formato_decimal(
+      rango_intercuartilico, 3
+    ),
+    `Límite inferior` = formato_decimal(
+      limite_inferior, 3
+    ),
+    `Límite superior` = formato_decimal(
+      limite_superior, 3
+    )
+  )
+
+presentar_tabla(
+  tabla_limites_presentacion,
+  alineacion = rep("r", 5)
+)
+```
+
+*Nota:* Q1: primer cuartil; Q3: tercer
+cuartil; RIC: rango intercuartílico.
+Los cuartiles y límites se expresan en
+porcentajes, mientras que el RIC se
+expresa en puntos porcentuales.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+El primer cuartil de las variaciones mensuales
+corresponde aproximadamente al −0,105 %,
+mientras que el tercer cuartil alcanza
+un valor cercano al 0,423 %.
+
+Por consiguiente, el rango intercuartílico
+presenta una amplitud aproximada de
+0,528 puntos porcentuales, correspondiente
+a la dispersión del 50 % central de las
+observaciones.
+
+A partir de estas medidas, se estableció
+un límite inferior cercano al −0,897 %
+y un límite superior próximo al 1,210 %.
+
+Las variaciones mensuales inferiores al
+límite inferior se clasificaron como
+atípicas inferiores, mientras que aquellas
+superiores al límite superior se
+clasificaron como atípicas superiores.
+
+Las observaciones comprendidas entre ambos
+límites, incluyendo sus extremos, no
+fueron clasificadas como atípicas mediante
+este procedimiento.
+
+Debe considerarse que estos límites
+constituyen umbrales descriptivos derivados
+de la distribución empírica de las
+variaciones mensuales y no representan
+intervalos de confianza ni límites
+probabilísticos de predicción.
+
+### Caracterización de las observaciones atípicas
+
+La @tbl-observaciones-atipicas presenta
+el detalle de las observaciones clasificadas
+como atípicas, incluyendo su ubicación
+temporal, el nivel de empleo registrado,
+la variación mensual y su clasificación.
+
+```{r}
+#| label: tbl-observaciones-atipicas
+#| tbl-cap: "Observaciones atípicas identificadas en las variaciones mensuales del empleo registrado, 2011–2026."
+
+tabla_observaciones_atipicas <- leer_tabla(
+  "10_observaciones_atipicas.csv"
+)
+
+tabla_atipicos_presentacion <- tabla_observaciones_atipicas |>
+  arrange(fecha) |>
+  transmute(
+    Fecha = format(
+      as.Date(fecha), "%m/%Y"
+    ),
+    `Empleo registrado` = formato_entero(
+      empleo
+    ),
+    `Variación (%)` = formato_decimal(
+      variacion_mensual_empleo, 3
+    ),
+    Clasificación = clasificacion
+  )
+
+presentar_tabla(
+  tabla_atipicos_presentacion,
+  alineacion = c("c", "r", "r", "l")
+)
+```
+
+*Nota:* la clasificación se realizó
+mediante los límites globales establecidos
+a partir del criterio de Tukey.
+Las observaciones identificadas se
+conservaron en la serie temporal.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+#### Caracterización general
+
+De las 184 variaciones mensuales válidas,
+14 fueron clasificadas como observaciones
+atípicas mediante el criterio de Tukey,
+representando aproximadamente el 7,61 %
+del total.
+
+Las 170 observaciones restantes, equivalentes
+al 92,39 %, permanecen dentro de los
+límites establecidos.
+
+Entre las observaciones identificadas,
+diez corresponden a atípicos superiores
+y cuatro a atípicos inferiores.
+
+Estas cantidades representan aproximadamente
+el 5,43 % y el 2,17 % del total de
+variaciones mensuales válidas,
+respectivamente.
+
+La mayor frecuencia de observaciones
+atípicas superiores refleja una mayor
+cantidad de expansiones que exceden
+el límite superior, en comparación
+con las contracciones que se sitúan
+por debajo del límite inferior.
+
+No obstante, esta diferencia de frecuencias
+no implica que las expansiones extraordinarias
+presenten una mayor magnitud que las
+contracciones identificadas.
+
+
+#### Observaciones atípicas superiores
+
+Las diez observaciones atípicas superiores
+se concentran exclusivamente durante
+2011 y 2012.
+
+En particular, durante 2011 se identifican
+ocho observaciones atípicas superiores
+consecutivas, comprendidas entre marzo
+y octubre.
+
+La mayor expansión mensual corresponde
+a mayo de 2011, con una variación
+aproximada del 2,38 %, seguida de
+junio del mismo año, con un crecimiento
+cercano al 2,00 %.
+
+Durante 2012 se identifican dos
+observaciones adicionales, correspondientes
+a marzo y octubre, con variaciones
+aproximadas del 1,24 % y 1,23 %,
+respectivamente.
+
+La concentración de estas observaciones
+durante los primeros años de la ventana
+temporal resulta consistente con la
+etapa de expansión pronunciada identificada
+previamente en la evolución histórica
+del empleo registrado.
+
+Por consiguiente, su clasificación como
+atípicas debe interpretarse considerando
+las características de crecimiento
+del indicador durante dicho período.
+
+La presencia de ocho observaciones
+consecutivas por encima del límite
+superior sugiere que estas fluctuaciones
+no corresponden exclusivamente a
+acontecimientos aislados, sino que
+forman parte de una etapa de crecimiento
+particularmente elevado respecto a
+la distribución global analizada.
+
+
+#### Observaciones atípicas inferiores
+
+Las cuatro observaciones atípicas inferiores
+se concentran durante 2016 y 2020.
+
+La primera corresponde a enero de 2016,
+cuando el empleo registrado presenta
+una contracción mensual aproximada
+del 1,42 %.
+
+Las tres observaciones restantes se
+identifican consecutivamente durante
+abril, mayo y junio de 2020, con
+variaciones aproximadas del −3,12 %,
+−2,74 % y −1,28 %, respectivamente.
+
+Abril de 2020 presenta la mayor
+contracción mensual de la ventana
+temporal principal, seguido de mayo
+del mismo año.
+
+La concentración de tres observaciones
+atípicas inferiores consecutivas durante
+2020 resulta consistente con la
+contracción extraordinaria identificada
+en los apartados anteriores.
+
+Asimismo, las contracciones de abril
+y mayo de 2020 superan, en magnitud
+absoluta, la mayor expansión mensual
+identificada durante 2011.
+
+Estos resultados permiten distinguir
+entre la frecuencia y la intensidad
+de las fluctuaciones extraordinarias.
+
+Aunque las observaciones atípicas
+superiores son más frecuentes, las
+mayores fluctuaciones en términos
+absolutos corresponden a contracciones
+registradas durante 2020.
+
+La coincidencia temporal de estas
+contracciones con el período de
+la pandemia constituye un elemento
+contextual relevante, aunque el
+procedimiento aplicado no permite
+establecer relaciones causales.
+
+### Distribución anual de las observaciones atípicas
+
+La @tbl-atipicos-anual presenta la
+distribución anual de las observaciones
+atípicas, diferenciando aquellas
+situadas por debajo del límite inferior
+de aquellas que exceden el límite
+superior.
+
+```{r}
+#| label: tbl-atipicos-anual
+#| tbl-cap: "Distribución anual de las observaciones atípicas en las variaciones mensuales del empleo registrado, 2011–2026."
+
+tabla_atipicos_anual <- leer_tabla(
+  "11_resumen_atipicos_anual.csv"
+)
+
+tabla_atipicos_anual_presentacion <- tabla_atipicos_anual |>
+  arrange(anio) |>
+  transmute(
+    Año = if_else(
+      observaciones < 12,
+      paste0(anio, "*"),
+      as.character(anio)
+    ),
+    n = observaciones,
+    Inferiores = atipicos_inferiores,
+    Superiores = atipicos_superiores,
+    Total = total_atipicos,
+    `Atípicos (%)` = formato_decimal(
+      porcentaje_atipicos, 2
+    )
+  )
+
+presentar_tabla(
+  tabla_atipicos_anual_presentacion,
+  alineacion = c(
+    "l", "r", "r", "r", "r", "r"
+  )
+)
+```
+
+*Nota:* n: número de variaciones mensuales
+válidas. El porcentaje de observaciones
+atípicas se calcula respecto al número
+de variaciones válidas de cada año.
+Los años identificados con un asterisco
+presentan una cobertura inferior a doce
+observaciones: febrero–diciembre de 2011
+y enero–mayo de 2026.
+
+*Fuente:* INEC – REESS. Elaboración propia.
+
+
+La distribución anual evidencia que
+las observaciones atípicas se concentran
+en cuatro años de la ventana temporal
+principal: 2011, 2012, 2016 y 2020.
+
+Durante 2011 se registra la mayor
+proporción de observaciones atípicas,
+con ocho de las once variaciones
+mensuales válidas, equivalentes
+aproximadamente al 72,73 %.
+
+Durante 2012, esta proporción disminuye
+al 16,67 %, correspondiente a dos
+observaciones atípicas superiores.
+
+En 2016 se identifica una observación
+atípica inferior, equivalente al
+8,33 % de las variaciones mensuales
+del año.
+
+Por su parte, durante 2020 se registran
+tres observaciones atípicas inferiores,
+representando el 25 % de las variaciones
+mensuales válidas.
+
+Aunque 2011 presenta una mayor proporción
+de observaciones atípicas que 2020,
+ambos períodos se diferencian por
+la dirección y magnitud de las
+fluctuaciones identificadas.
+
+Mientras que durante 2011 predominan
+las expansiones pronunciadas, durante
+2020 las observaciones atípicas
+corresponden exclusivamente a
+contracciones extraordinarias.
+
+Esta diferenciación resulta consistente
+con las etapas de expansión y
+contracción identificadas previamente
+en el análisis histórico del empleo
+registrado.
+
+
+#### Comportamiento posterior a junio de 2020
+
+La última observación clasificada como
+atípica corresponde a junio de 2020,
+cuando el empleo registrado presenta
+una contracción mensual aproximada
+del 1,28 %.
+
+Desde julio de 2020 hasta mayo de 2026
+no se identifican observaciones adicionales
+que excedan los límites globales
+establecidos mediante el criterio de Tukey.
+
+Este intervalo comprende 71 variaciones
+mensuales consecutivas, durante las
+cuales las observaciones permanecen
+dentro de los límites de identificación.
+
+La ausencia de observaciones atípicas
+durante este intervalo complementa
+los resultados obtenidos anteriormente
+respecto a la moderación de las
+fluctuaciones mensuales posteriores
+a la contracción de 2020.
+
+Sin embargo, debe considerarse que
+los límites utilizados se calcularon
+a partir de la distribución global
+de las variaciones mensuales,
+incluyendo períodos de expansión
+pronunciada y contracción extraordinaria.
+
+Por consiguiente, la ausencia de
+observaciones atípicas depende de
+los umbrales establecidos y no
+implica necesariamente que la
+variabilidad de la serie permanezca
+constante durante dicho intervalo.
+
+Asimismo, la ausencia de fluctuaciones
+clasificadas como atípicas no constituye
+evidencia suficiente para establecer
+la estabilidad temporal o estructural
+del empleo registrado.
+
+
+### Implicaciones para la delimitación temporal
+
+La identificación de observaciones
+atípicas permite complementar la
+caracterización de las distintas
+etapas de evolución del empleo
+registrado.
+
+La concentración de observaciones
+atípicas superiores durante 2011
+y 2012 resulta consistente con
+la etapa de expansión pronunciada
+identificada en el análisis histórico.
+
+Por otra parte, las observaciones
+atípicas inferiores registradas
+durante 2016 y 2020 reflejan
+fluctuaciones extraordinarias
+asociadas temporalmente a etapas
+de contracción del indicador.
+
+La ausencia de observaciones
+clasificadas como atípicas desde
+julio de 2020 proporciona evidencia
+descriptiva de que las fluctuaciones
+posteriores permanecen dentro de
+los límites globales establecidos.
+
+No obstante, este resultado no
+permite determinar de manera
+independiente el momento a partir
+del cual la dinámica temporal del
+empleo registrado presenta una
+mayor regularidad.
+
+En particular, durante los meses
+posteriores a junio de 2020 todavía
+se observan niveles de empleo
+inferiores a la referencia de 2019
+y tasas de crecimiento interanual
+negativas durante parte de dicho
+intervalo.
+
+Por consiguiente, la ausencia de
+observaciones atípicas, la recuperación
+del crecimiento y la recuperación
+de los niveles de referencia
+constituyen dimensiones diferenciadas
+del comportamiento temporal del
+indicador.
+
+La delimitación del período de
+estudio requiere integrar estos
+resultados con las medidas de
+dispersión, los patrones mensuales
+recurrentes y los posibles cambios
+en la dinámica temporal.
+
+En consecuencia, la identificación
+de observaciones atípicas constituye
+un criterio complementario dentro
+de la investigación preliminar,
+sin representar por sí sola un
+procedimiento suficiente para
+seleccionar el período definitivo
+de análisis.
+
+
+
+# Discusión
+
+
+Los resultados del análisis exploratorio
+permiten identificar diferencias relevantes
+en la dinámica temporal del empleo registrado
+en Ecuador a lo largo de la ventana
+temporal analizada.
+
+La evolución de los niveles de empleo,
+las tasas de variación mensual e interanual,
+las medidas de dispersión, los índices de
+recuperación y los patrones mensuales
+recurrentes proporcionan perspectivas
+complementarias sobre el comportamiento
+del indicador.
+
+La integración de estos resultados resulta
+especialmente relevante para la delimitación
+del período de estudio de la investigación
+principal, debido a que la selección de
+una ventana temporal no debe fundamentarse
+exclusivamente en criterios cronológicos
+o en la disponibilidad de información.
+
+En particular, los resultados evidencian
+que la moderación de las fluctuaciones,
+la recuperación del crecimiento y la
+recuperación de los niveles de empleo
+constituyen dimensiones temporalmente
+diferenciadas.
+
+Por consiguiente, la discusión se orienta
+a examinar la relación entre estas
+dimensiones, sus implicaciones para
+la selección del período de estudio
+y la necesidad de complementar la
+evidencia exploratoria mediante
+procedimientos estadísticos adicionales.
+
+
+## Caracterización de las etapas de evolución del empleo registrado
+
+La evolución histórica del empleo registrado
+permite distinguir diferentes etapas
+caracterizadas por cambios en la dirección,
+magnitud y dispersión de las variaciones
+del indicador.
+
+Durante los primeros años de la serie
+histórica se observa una expansión
+pronunciada de los niveles de empleo,
+acompañada de una desaceleración progresiva
+de las tasas de crecimiento interanual.
+
+La concentración de observaciones atípicas
+superiores durante 2011 y 2012 resulta
+consistente con las características de
+esta etapa de expansión.
+
+Posteriormente, durante 2016 se identifica
+una contracción del empleo registrado,
+seguida de un período de crecimiento
+moderado durante los años siguientes.
+
+El año 2019 presenta una dispersión
+particularmente reducida de los niveles
+mensuales del indicador, lo que proporciona
+una referencia descriptiva para examinar
+la magnitud de la contracción y la
+recuperación posterior.
+
+Durante 2020 se identifican alteraciones
+considerables en la dinámica temporal
+del empleo registrado, caracterizadas
+por contracciones mensuales extraordinarias,
+tasas interanuales negativas y una
+mayor dispersión de las variaciones.
+
+A partir de 2021 se observan señales
+de recuperación del crecimiento y
+una moderación de las fluctuaciones
+mensuales, aunque los niveles del
+indicador permanecen por debajo de
+la referencia de 2019 durante una
+parte considerable del período posterior.
+
+Los resultados correspondientes a
+2022 y 2023 reflejan la continuidad
+del crecimiento interanual positivo
+y una reducción de la dispersión
+respecto al período 2020–2021.
+
+Durante 2024 se identifica una
+desaceleración del crecimiento,
+seguida de un repunte durante 2025
+y los primeros meses de 2026.
+
+Esta evolución evidencia que la
+dinámica posterior a la contracción
+de 2020 no corresponde a un proceso
+de recuperación uniforme, sino que
+presenta modificaciones en el ritmo
+de crecimiento y en la magnitud
+de las fluctuaciones.
+
+No obstante, las etapas descritas
+constituyen agrupaciones interpretativas
+fundamentadas en los resultados
+exploratorios y no representan
+regímenes temporales identificados
+mediante procedimientos formales
+de detección de cambios estructurales.
+
+
+## Diferenciación entre recuperación del crecimiento y recuperación de los niveles
+
+Uno de los principales resultados del
+análisis exploratorio corresponde a
+la diferenciación temporal entre
+la recuperación del crecimiento
+y la recuperación de los niveles
+del empleo registrado.
+
+Las tasas de variación interanual
+del empleo permanecen positivas
+desde junio de 2021 hasta mayo de
+2026, evidenciando la persistencia
+del crecimiento respecto a los
+mismos meses de los años anteriores.
+
+Sin embargo, la recuperación del
+nivel promedio de referencia de
+2019 se identifica durante mayo
+de 2025 para el empleo registrado
+y junio del mismo año para las
+plazas de empleo registrado.
+
+En el caso del empleo registrado,
+la diferencia temporal entre el
+inicio del crecimiento interanual
+positivo persistente y la recuperación
+del nivel promedio de referencia
+corresponde a 47 meses.
+
+Esta diferencia evidencia que el
+restablecimiento de tasas positivas
+de crecimiento no implica necesariamente
+la recuperación inmediata de los
+niveles observados antes de una
+contracción.
+
+Asimismo, el cumplimiento del
+criterio operativo de recuperación
+sostenida requiere distinguir
+entre el momento en que se alcanza
+el nivel de referencia y el momento
+en que se verifica su permanencia
+durante al menos doce meses
+consecutivos.
+
+Para el empleo registrado, este
+criterio se cumple durante abril
+de 2026, mientras que para las
+plazas de empleo registrado se
+cumple durante mayo del mismo año.
+
+La recuperación de los niveles
+de referencia constituye, por
+tanto, una dimensión relevante
+del comportamiento temporal del
+indicador, aunque no necesariamente
+representa el restablecimiento de
+su trayectoria histórica de
+crecimiento.
+
+Adicionalmente, alcanzar niveles
+agregados similares o superiores
+a los registrados durante 2019
+no implica que la composición
+del empleo permanezca inalterada.
+
+Esta distinción resulta especialmente
+relevante para la investigación
+principal, cuyo interés se centra
+en el análisis de la estructura
+del empleo formal y no exclusivamente
+en la evolución de su magnitud
+agregada.
+
+Por consiguiente, la selección
+del período de estudio no debe
+depender únicamente de la fecha
+en que se recuperan los niveles
+de referencia, sino considerar
+también la regularidad de la
+dinámica temporal y las posibles
+modificaciones en la composición
+del empleo registrado.
+
+
+## Regularidad temporal y comportamiento de las fluctuaciones
+
+La integración de las medidas de dispersión
+y la identificación de observaciones
+atípicas permite examinar diferentes
+dimensiones de la regularidad temporal
+del empleo registrado.
+
+La ausencia de observaciones atípicas
+desde julio de 2020 indica que las
+variaciones mensuales posteriores
+permanecen dentro de los límites
+globales establecidos mediante el
+criterio de Tukey.
+
+Sin embargo, este resultado debe
+interpretarse conjuntamente con
+las medidas de dispersión, debido
+a que los límites de identificación
+incorporan observaciones correspondientes
+a diferentes etapas de la evolución
+del indicador.
+
+Durante 2021 se observa una reducción
+considerable de la dispersión de
+las variaciones mensuales respecto
+a 2020, alcanzando magnitudes
+comparables con las registradas
+durante los años anteriores a
+la contracción.
+
+No obstante, las variaciones
+interanuales presentan durante
+2021 la mayor dispersión anual
+de la ventana temporal analizada.
+
+Esta diferencia resulta compatible
+con la naturaleza de las tasas
+interanuales, cuyo cálculo incorpora
+como referencia observaciones
+correspondientes a los doce meses
+anteriores.
+
+En particular, durante 2021 las
+comparaciones interanuales incluyen
+meses de 2020 caracterizados por
+contracciones extraordinarias,
+lo que puede contribuir a modificar
+la magnitud y dispersión de las
+tasas observadas.
+
+Durante 2022 se identifica una
+reducción simultánea de la dispersión
+de las variaciones mensuales e
+interanuales respecto al año anterior.
+
+Adicionalmente, las tasas interanuales
+de 2022 presentan la menor desviación
+estándar y el menor rango intercuartílico
+anual de la ventana temporal analizada.
+
+Estos resultados permiten considerar
+2022 como un período relevante para
+examinar la posible transición hacia
+una dinámica temporal de mayor
+regularidad.
+
+Sin embargo, una menor dispersión
+de las tasas de crecimiento no
+implica necesariamente la existencia
+de un régimen temporal estable.
+
+La variabilidad observada puede
+encontrarse influenciada por la
+tendencia, los patrones estacionales,
+los efectos de base y la dependencia
+temporal de las observaciones.
+
+Por consiguiente, la evidencia
+exploratoria debe complementarse
+mediante procedimientos que permitan
+separar los componentes temporales
+de la serie, examinar la evolución
+de su volatilidad e identificar
+posibles cambios estructurales.
+
+
+## Persistencia de los patrones estacionales
+
+El análisis del comportamiento mensual
+del empleo registrado permite identificar
+patrones recurrentes asociados a determinados
+meses del año.
+
+En particular, las variaciones correspondientes
+a enero y diciembre presentan medianas
+negativas, mientras que los meses comprendidos
+entre marzo y noviembre presentan medianas
+positivas en la distribución global analizada.
+
+Asimismo, septiembre presenta variaciones
+mensuales positivas en la totalidad de
+sus observaciones, constituyendo uno de
+los patrones descriptivos más persistentes
+de la ventana temporal principal.
+
+La comparación entre los períodos
+2016–2019 y 2021–2024 evidencia que
+once de los doce meses calendario
+conservan el signo de sus medianas.
+
+Este resultado sugiere una persistencia
+considerable en la dirección de las
+variaciones mensuales características
+de ambos períodos.
+
+Sin embargo, la conservación de estos
+patrones no implica que su magnitud
+permanezca inalterada.
+
+Durante el período posterior se identifican
+mayores medianas en diez meses calendario,
+menores desviaciones estándar en nueve
+meses y menores rangos intercuartílicos
+en ocho meses.
+
+Adicionalmente, la proporción agregada
+de variaciones mensuales positivas
+aumenta del 50 % al 75 % entre
+los períodos comparados.
+
+Estos resultados reflejan modificaciones
+en la magnitud, dispersión y frecuencia
+de las variaciones mensuales, a pesar
+de la persistencia de determinados
+patrones recurrentes.
+
+No obstante, las diferencias observadas
+pueden encontrarse influenciadas por
+las distintas trayectorias de crecimiento
+del empleo registrado durante ambos
+períodos.
+
+Por consiguiente, la comparación
+descriptiva de las variaciones según
+el mes calendario no permite atribuir
+exclusivamente estas diferencias
+al componente estacional.
+
+Asimismo, el reducido número de
+observaciones disponibles por mes
+en cada período limita la generalización
+de los resultados comparativos.
+
+La persistencia de los patrones
+mensuales identificados justifica
+la incorporación de procedimientos
+de descomposición temporal que permitan
+diferenciar los componentes de tendencia,
+estacionalidad y fluctuaciones residuales.
+
+Esta separación resulta relevante
+para evaluar la regularidad temporal
+del empleo registrado sin confundir
+las fluctuaciones recurrentes con
+posibles modificaciones en su dinámica.
+
+
+## Evaluación preliminar de los períodos candidatos
+
+La integración de los resultados
+exploratorios permite identificar
+diferentes alternativas para la
+delimitación temporal de la
+investigación principal.
+
+El año 2019 constituye una referencia
+relevante para caracterizar los niveles
+del empleo registrado anteriores a
+la contracción extraordinaria de 2020.
+
+No obstante, utilizar este año como
+inicio del período principal implica
+incorporar etapas caracterizadas por
+diferencias pronunciadas en la dinámica
+temporal del indicador.
+
+El año 2021 representa una alternativa
+asociada a la moderación de las
+fluctuaciones mensuales y al inicio
+del crecimiento interanual positivo
+persistente.
+
+Sin embargo, durante dicho año
+todavía se identifica una elevada
+dispersión de las variaciones
+interanuales, compatible con los
+efectos de base derivados de la
+contracción registrada durante 2020.
+
+Por su parte, el año 2022 presenta
+características relevantes para
+la evaluación de una posible
+transición hacia una dinámica
+temporal de mayor regularidad.
+
+Durante este año se observa una
+reducción simultánea de la dispersión
+de las variaciones mensuales e
+interanuales respecto a 2021,
+acompañada de tasas interanuales
+positivas durante la totalidad
+del año.
+
+La selección de enero de 2022
+permitiría disponer de 53 observaciones
+mensuales hasta mayo de 2026.
+
+El año 2023 constituye otra
+alternativa de interés, debido
+a la continuidad del crecimiento
+interanual positivo y a su
+ubicación posterior a la etapa
+inicial de recuperación.
+
+No obstante, los resultados
+exploratorios no proporcionan
+evidencia suficiente para justificar
+la exclusión de las observaciones
+correspondientes a 2022.
+
+La utilización de períodos más
+recientes, como aquellos iniciados
+durante 2024 o 2025, permitiría
+concentrar el análisis en las
+características recientes del
+empleo registrado.
+
+Sin embargo, estas alternativas
+reducen la cobertura temporal
+disponible para examinar la
+evolución de su estructura.
+
+En particular, la selección de
+mayo o junio de 2025 como fecha
+de inicio respondería al criterio
+de recuperación de los niveles
+promedio de referencia de 2019.
+
+Aunque este criterio resulta
+relevante para caracterizar la
+recuperación de la magnitud
+agregada del empleo, su utilización
+exclusiva podría excluir períodos
+anteriores que presenten una
+dinámica temporal suficientemente
+regular para los objetivos de
+la investigación principal.
+
+Por consiguiente, la selección
+del período de estudio requiere
+considerar conjuntamente la
+regularidad temporal, la recuperación
+del crecimiento, los niveles de
+referencia y la extensión de la
+ventana temporal disponible.
+
+A partir de los resultados
+exploratorios, los años 2022 y
+2023 constituyen alternativas
+relevantes para una evaluación
+estadística posterior.
+
+No obstante, su identificación
+como períodos candidatos no
+representa una delimitación
+definitiva de la investigación
+principal.
+
+La selección final deberá
+fundamentarse en la integración
+de la evidencia exploratoria
+con los resultados de las
+siguientes etapas del análisis
+estadístico.
+
+
+## Implicaciones para las siguientes etapas de la investigación
+
+El análisis exploratorio proporciona
+una caracterización inicial de la
+evolución temporal del empleo
+registrado y permite identificar
+elementos relevantes para la
+delimitación del período de estudio.
+
+Sin embargo, la naturaleza descriptiva
+de los procedimientos aplicados
+limita la posibilidad de establecer
+conclusiones definitivas respecto
+a la estabilidad de la dinámica
+temporal del indicador.
+
+La presencia de patrones mensuales
+recurrentes y modificaciones en
+las tasas de crecimiento justifica
+la aplicación de procedimientos
+de descomposición temporal que
+permitan diferenciar los componentes
+de tendencia, estacionalidad y
+fluctuaciones residuales.
+
+Asimismo, las diferencias observadas
+en las medidas de dispersión entre
+los distintos períodos evidencian
+la necesidad de examinar la evolución
+temporal de la volatilidad.
+
+Este análisis permitirá evaluar
+si la moderación de las fluctuaciones
+corresponde a un comportamiento
+persistente o si se encuentra
+limitada a determinados intervalos.
+
+Por otra parte, las etapas identificadas
+mediante el análisis descriptivo
+deberán contrastarse mediante
+procedimientos estadísticos de
+detección de cambios estructurales.
+
+La aplicación de estos procedimientos
+permitirá evaluar la existencia
+de modificaciones en la dinámica
+temporal y examinar su ubicación
+dentro de la ventana analizada.
+
+Adicionalmente, debido a que la
+investigación principal se orienta
+al estudio de la estructura del
+empleo formal, resulta necesario
+complementar el análisis agregado
+mediante la evaluación de su
+composición.
+
+La recuperación de los niveles
+de empleo y la moderación de
+las fluctuaciones agregadas no
+garantizan que las características
+de su distribución permanezcan
+inalteradas.
+
+Por consiguiente, la evaluación
+de la composición del empleo
+constituye una dimensión adicional
+para fundamentar la delimitación
+temporal de la investigación.
+
+Finalmente, será necesario examinar
+la sensibilidad de los resultados
+ante diferentes ventanas temporales,
+criterios estadísticos y decisiones
+metodológicas.
+
+La integración de estas etapas
+permitirá construir una justificación
+estadística más sólida para la
+selección del período de estudio,
+evitando que dicha decisión dependa
+exclusivamente de un resultado
+descriptivo o de un criterio
+cronológico.
+
+En consecuencia, el análisis
+exploratorio constituye la base
+empírica de las siguientes etapas
+de la investigación preliminar,
+sin representar todavía la
+delimitación definitiva del
+período de análisis.
+
+
+
+# Limitaciones
+
+Los resultados obtenidos mediante el análisis exploratorio deben interpretarse considerando las características de la fuente de información, la cobertura temporal disponible y el alcance de los procedimientos estadísticos aplicados.
+
+La identificación de estas limitaciones permite establecer el alcance de las interpretaciones realizadas y reconocer los aspectos que requieren una evaluación complementaria durante las siguientes etapas de la investigación preliminar.
+
+
+## Cobertura y nivel de agregación de la información
+
+La información utilizada corresponde a los indicadores agregados del Registro Estadístico de Empleo en la Seguridad Social (REESS), publicados por el Instituto Nacional de Estadística y Censos.
+
+Por consiguiente, los resultados se circunscriben al universo de cobertura de esta fuente de información y no representan necesariamente la totalidad del mercado laboral ecuatoriano.
+
+Asimismo, el análisis se fundamenta principalmente en los niveles agregados del empleo registrado y de las plazas de empleo registrado.
+
+Este nivel de agregación limita la posibilidad de identificar modificaciones en la composición del empleo según características demográficas, territoriales, sectoriales y empresariales.
+
+En consecuencia, la recuperación de los niveles agregados y la moderación de sus fluctuaciones no permiten establecer que la estructura interna del empleo haya recuperado sus características anteriores a la contracción de 2020.
+
+La evaluación de estas características deberá abordarse mediante información desagregada en las siguientes etapas de la investigación.
+
+
+## Cobertura y delimitación temporal
+
+La serie histórica disponible comprende el período entre enero de 2009 y mayo de 2026, mientras que la ventana temporal principal del análisis se extiende desde enero de 2011 hasta mayo de 2026.
+
+La delimitación de esta ventana constituye una decisión metodológica que puede influir en las estadísticas descriptivas, los límites de identificación de observaciones atípicas y la caracterización de las etapas temporales.
+
+Adicionalmente, la información correspondiente a 2026 comprende únicamente los primeros cinco meses del año.
+
+Por esta razón, las estadísticas anuales de 2026 no presentan una cobertura equivalente a la de los años completos y pueden encontrarse influenciadas por los patrones mensuales correspondientes al intervalo disponible.
+
+Asimismo, la extensión de la información hasta períodos posteriores podría modificar algunos de los resultados relacionados con la persistencia del crecimiento y la recuperación de los niveles de referencia.
+
+En consecuencia, las conclusiones del análisis se encuentran condicionadas a la cobertura temporal disponible al momento de su realización.
+
+
+## Alcance descriptivo de los procedimientos estadísticos
+
+Los procedimientos utilizados durante esta etapa poseen un carácter principalmente descriptivo y exploratorio.
+
+Las medidas de tendencia central, dispersión, variaciones temporales e identificación de observaciones atípicas permiten caracterizar el comportamiento de la serie, pero no constituyen por sí solas pruebas formales de estabilidad temporal.
+
+Asimismo, las diferencias observadas entre períodos no han sido sometidas a procedimientos inferenciales específicos que permitan evaluar su significación estadística considerando la naturaleza temporal de las observaciones.
+
+Por consiguiente, las etapas de evolución identificadas y los períodos candidatos propuestos deben interpretarse como resultados preliminares.
+
+Su evaluación deberá complementarse mediante procedimientos de descomposición temporal, análisis de volatilidad y detección de cambios estructurales.
+
+
+## Dependencia temporal y comportamiento estacional
+
+Debido a la naturaleza longitudinal de la información, las observaciones consecutivas del empleo registrado pueden presentar dependencia temporal.
+
+En particular, las tasas de variación interanual correspondientes a meses consecutivos representan intervalos de crecimiento parcialmente superpuestos, lo que puede contribuir a la dependencia entre las tasas calculadas.
+
+Los procedimientos descriptivos utilizados durante esta etapa no incorporan explícitamente una modelización de dicha dependencia.
+
+Asimismo, el análisis del comportamiento mensual se fundamenta en la agrupación de las variaciones según el mes calendario, sin realizar una separación formal de los componentes de tendencia y estacionalidad.
+
+La comparación entre los períodos 2016–2019 y 2021–2024 dispone únicamente de cuatro observaciones por mes calendario en cada período.
+
+Esta cantidad limita la generalización de las diferencias observadas en las medidas de tendencia central, dispersión y frecuencia de variaciones positivas.
+
+Por consiguiente, los patrones mensuales identificados deben interpretarse como regularidades descriptivas y no como evidencia concluyente de estabilidad estacional.
+
+
+## Sensibilidad a los criterios metodológicos
+
+Algunos de los resultados obtenidos dependen de los criterios metodológicos establecidos para el desarrollo del análisis exploratorio.
+
+En particular, la utilización del promedio mensual de 2019 como nivel de referencia constituye una decisión operativa para evaluar la recuperación de los niveles agregados del empleo registrado.
+
+La recuperación respecto a esta referencia no implica necesariamente el restablecimiento de la trayectoria de crecimiento que habría seguido el indicador en ausencia de la contracción de 2020.
+
+Asimismo, el criterio de permanencia durante al menos doce meses consecutivos constituye una definición operativa de recuperación sostenida adoptada para esta investigación.
+
+La utilización de referencias alternativas o diferentes períodos mínimos de persistencia podría modificar las fechas de recuperación identificadas.
+
+Por otra parte, los límites de identificación de observaciones atípicas fueron calculados a partir de la distribución global de las variaciones mensuales.
+
+Estos límites pueden encontrarse influenciados por la inclusión de etapas caracterizadas por diferentes magnitudes de crecimiento y dispersión.
+
+En consecuencia, la clasificación de observaciones atípicas podría modificarse al utilizar ventanas temporales alternativas o procedimientos que consideren explícitamente los componentes temporales de la serie.
+
+Estas consideraciones justifican la incorporación posterior de un análisis de sensibilidad que permita evaluar la robustez de los resultados frente a diferentes decisiones metodológicas.
+
+
+## Alcance de la interpretación causal
+
+El análisis realizado corresponde a un estudio observacional de carácter longitudinal y descriptivo.
+
+La coincidencia temporal entre determinadas fluctuaciones del empleo registrado y acontecimientos económicos o sociales permite contextualizar los resultados, pero no constituye evidencia suficiente para establecer relaciones causales.
+
+Los procedimientos aplicados no incorporan variables explicativas, mecanismos de identificación causal ni escenarios contrafactuales que permitan estimar el efecto individual de dichos acontecimientos sobre el empleo registrado.
+
+Por consiguiente, las interpretaciones se limitan a la caracterización estadística de las variaciones observadas y a su contextualización temporal.
+
+Esta delimitación resulta consistente con el objetivo de la investigación preliminar, orientado a fundamentar la selección del período de estudio y no a identificar las causas de las modificaciones observadas en el mercado laboral ecuatoriano.
+
+
+# Conclusiones
+
+
+El análisis exploratorio de las series temporales del empleo registrado y de las plazas de empleo registrado en Ecuador permitió caracterizar su evolución histórica e identificar elementos estadísticos relevantes para la delimitación del período de estudio de la investigación principal.
+
+La evolución histórica evidencia la existencia de etapas diferenciadas de expansión, contracción y recuperación. En particular, durante 2020 se identifica una alteración considerable en la dinámica del empleo registrado, caracterizada por contracciones mensuales extraordinarias, tasas de crecimiento interanual negativas y un incremento de la dispersión de las variaciones temporales.
+
+El análisis conjunto del empleo registrado y de las plazas de empleo registrado permite identificar trayectorias agregadas similares, aunque ambos indicadores representan dimensiones diferenciadas del empleo. Por consiguiente, su evaluación conjunta proporciona una perspectiva complementaria sobre la evolución y recuperación de los niveles registrados.
+
+Las medidas de dispersión de las variaciones mensuales evidencian una moderación de las fluctuaciones a partir de 2021, alcanzando magnitudes comparables con las observadas durante los años anteriores a la contracción de 2020. Durante 2022 se identifica, adicionalmente, una reducción simultánea de la dispersión de las variaciones mensuales e interanuales respecto al año anterior.
+
+El análisis de las variaciones interanuales permite establecer que el empleo registrado presenta tasas de crecimiento positivas durante 60 meses consecutivos, comprendidos entre junio de 2021 y mayo de 2026. No obstante, la persistencia del crecimiento positivo no implica necesariamente la recuperación inmediata de los niveles anteriores a la contracción.
+
+La recuperación respecto a los niveles promedio de referencia de 2019 se identifica durante mayo de 2025 para el empleo registrado y junio del mismo año para las plazas de empleo registrado. Ambos indicadores cumplen el criterio operativo de recuperación sostenida de al menos doce meses consecutivos al finalizar la ventana temporal analizada.
+
+El análisis del comportamiento mensual permite identificar regularidades recurrentes, particularmente durante enero, septiembre y diciembre. La comparación entre los períodos 2016–2019 y 2021–2024 evidencia que once de los doce meses calendario conservan el signo de sus medianas, aunque se observan modificaciones en la magnitud, dispersión y frecuencia de las variaciones mensuales.
+
+Mediante el criterio de Tukey se identificaron 14 observaciones atípicas, correspondientes al 7,61 % de las variaciones mensuales válidas. Estas observaciones se concentran durante 2011, 2012, 2016 y 2020. Desde julio de 2020 hasta mayo de 2026 no se identifican observaciones adicionales que excedan los límites globales establecidos, comprendiendo un intervalo de 71 variaciones mensuales consecutivas.
+
+La integración de los resultados permite concluir que la moderación de las fluctuaciones, la recuperación del crecimiento interanual y la recuperación de los niveles de referencia constituyen dimensiones temporalmente diferenciadas del comportamiento del empleo registrado.
+
+En relación con la delimitación temporal de la investigación principal, los años 2022 y 2023 constituyen alternativas relevantes para una evaluación estadística posterior, debido a las características observadas en la dispersión de las variaciones y a la continuidad del crecimiento interanual positivo.
+
+Sin embargo, la naturaleza descriptiva de los procedimientos aplicados no permite establecer de manera concluyente la existencia de un régimen temporal estable ni determinar la fecha definitiva de inicio del período de estudio.
+
+En consecuencia, la delimitación temporal deberá fundamentarse en la integración de los resultados exploratorios con procedimientos de descomposición temporal, análisis de volatilidad, detección de cambios estructurales, evaluación de la composición del empleo y análisis de sensibilidad.
+
+Finalmente, el análisis exploratorio proporciona una base empírica para orientar las siguientes etapas de la investigación preliminar, permitiendo establecer criterios estadísticos que contribuyan a una selección fundamentada del período de estudio de la estructura del empleo formal en Ecuador.
+
+
+# Referencias {.unnumbered}
+
+::: {#refs}
+:::

@@ -1,0 +1,51 @@
+project:
+  type: default
+  output-dir: ../outputs/reports
+
+lang: es
+
+author: "Levi Otoniel Parrales Choez"
+
+bibliography: referencias.bib
+
+engine: knitr
+
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: xelatex
+    papersize: a4
+    fontsize: 11pt
+    geometry:
+      - top=2.5cm
+      - bottom=2.5cm
+      - left=2.5cm
+      - right=2.5cm
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    colorlinks: true
+    linestretch: 1.25
+
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    embed-resources: true
+
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+
+fig-align: center
+fig-pos: H
+
+crossref:
+  fig-title: "Figura"
+  tbl-title: "Tabla"
+  fig-prefix: "Figura"
+  tbl-prefix: "Tabla"
